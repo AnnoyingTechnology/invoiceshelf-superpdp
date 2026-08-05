@@ -54,7 +54,7 @@ class SuperPdpServiceProvider extends ServiceProvider
                 }
 
                 Schedule::command($command)
-                    ->cron((string) config('superpdp.schedule', '*/5 * * * *'))
+                    ->everyFiveMinutes()
                     ->withoutOverlapping(10);
             }
         }

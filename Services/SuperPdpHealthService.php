@@ -28,7 +28,6 @@ class SuperPdpHealthService
                 'credentials_configured' => $credentialsConfigured,
                 'base_url' => config('superpdp.base_url'),
                 'queue' => config('superpdp.queue'),
-                'schedule' => config('superpdp.schedule'),
                 'outgoing_format' => config('superpdp.outgoing_format'),
             ],
             'local' => $this->localState(),

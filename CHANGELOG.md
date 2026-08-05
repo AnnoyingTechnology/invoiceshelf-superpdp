@@ -5,6 +5,19 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-08-05
+
+### Changed
+
+- register the fixed five-minute cadence directly with Laravel's scheduler;
+- remove the unnecessary schedule expression environment setting and host cron
+  tutorial from module configuration and documentation.
+
+### Fixed
+
+- generate portable SHA-256 sidecars containing the archive filename instead
+  of the builder's absolute path.
+
 ## [0.1.0] - 2026-08-05
 
 ### Added
@@ -24,5 +37,6 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/releases/tag/v0.1.0

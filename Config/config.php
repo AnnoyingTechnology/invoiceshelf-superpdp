@@ -20,7 +20,6 @@ return [
     'vat_exemption_reason' => env('SUPERPDP_VAT_EXEMPTION_REASON'),
     'poll_limit' => (int) env('SUPERPDP_POLL_LIMIT', 100),
     'queue' => env('SUPERPDP_QUEUE', 'default'),
-    'schedule' => env('SUPERPDP_SCHEDULE', '*/5 * * * *'),
     'outgoing_format' => env('SUPERPDP_OUTGOING_FORMAT', 'cii'),
     'outgoing_limit' => (int) env('SUPERPDP_OUTGOING_LIMIT', 50),
     'auto_submit' => env('SUPERPDP_AUTO_SUBMIT', false),

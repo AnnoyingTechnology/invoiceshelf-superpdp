@@ -129,14 +129,9 @@ flow is not implemented; do not share one client secret across module installs.
 
 ## Queue and scheduler
 
-Run one Laravel scheduler invocation per minute, normally from cron:
-
-```cron
-* * * * * cd /path/to/InvoiceShelf && php artisan schedule:run >> /dev/null 2>&1
-```
-
-Supervise a worker that consumes the configured queue (the default is
-`default`):
+When enabled, the module registers `superpdp:run` every five minutes with
+Laravel's scheduler. Use the existing InvoiceShelf scheduler and queue worker;
+the configured queue defaults to `default`.
 
 ```bash
 php artisan queue:work --queue=default --tries=3
@@ -149,7 +144,6 @@ SUPERPDP_ENABLED=true
 SUPERPDP_AUTOMATION_ENABLED=true
 SUPERPDP_AUTO_SUBMIT=false
 SUPERPDP_INCOMING_AUTO_IMPORT=false
-SUPERPDP_SCHEDULE="*/5 * * * *"
 SUPERPDP_QUEUE=default
 ```
 

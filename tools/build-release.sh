@@ -21,6 +21,7 @@ cleanup() {
 trap cleanup EXIT
 
 mkdir -p -- "${stage_dir}/SuperPdp" "${output_dir}"
+output_dir="$(cd -- "${output_dir}" && pwd)"
 
 release_paths=(
     Config
@@ -72,15 +73,19 @@ if rg -n --hidden 'SUPERPDP_(CLIENT_ID|CLIENT_SECRET|ACCESS_TOKEN)=[^[:space:]]+
     exit 1
 fi
 
-archive="${output_dir}/invoiceshelf-superpdp-${version}.zip"
-temporary_archive="${stage_dir}/invoiceshelf-superpdp-${version}.zip"
+archive_name="invoiceshelf-superpdp-${version}.zip"
+archive="${output_dir}/${archive_name}"
+temporary_archive="${stage_dir}/${archive_name}"
 (
     cd -- "${stage_dir}"
     find SuperPdp -type f -print0 | LC_ALL=C sort -z | xargs -0 zip -X -q "${temporary_archive}"
 )
 mv -f -- "${temporary_archive}" "${archive}"
 
-sha256sum "${archive}" > "${archive}.sha256"
+(
+    cd -- "${output_dir}"
+    sha256sum "${archive_name}" > "${archive_name}.sha256"
+)
 
 echo "Built ${archive}"
 echo "Checksum ${archive}.sha256"

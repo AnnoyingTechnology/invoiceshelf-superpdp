@@ -96,8 +96,9 @@ jobs:
 
       - name: Verify package
         run: |
-          sha256sum -c dist/invoiceshelf-superpdp-0.1.0-dev.zip.sha256
-          test -z "$(unzip -Z1 dist/invoiceshelf-superpdp-0.1.0-dev.zip | awk '$0 !~ /^SuperPdp\// || /(^|\/)\.env$/ || /\.pdf$/ {print; exit}')"
+          cd dist
+          sha256sum -c invoiceshelf-superpdp-0.1.0-dev.zip.sha256
+          test -z "$(unzip -Z1 invoiceshelf-superpdp-0.1.0-dev.zip | awk '$0 !~ /^SuperPdp\// || /(^|\/)\.env$/ || /\.pdf$/ {print; exit}')"
 
       - name: Upload package
         uses: actions/upload-artifact@v7
