@@ -248,8 +248,10 @@ customer data.
 On 2026-08-05 the configured account was read successfully as a verified
 `sandbox` company. A read-only incoming poll completed, and
 `superpdp:sandbox-cycle --no-submit` generated a synthetic Factur-X PDF and
-received a passing validation report. Submission remained disabled. No real
-customer document was uploaded.
+received a passing validation report. A subsequent sandbox-only cycle submitted
+another SUPER PDP-generated synthetic invoice and immediately synchronized its
+first `api:uploaded` event. No real customer document was uploaded, and no
+production company was called.
 
 The live beta API currently rejects the documented invoice `direction` query
 parameter. The client therefore paginates without that query parameter and
