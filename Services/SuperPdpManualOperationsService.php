@@ -300,11 +300,12 @@ class SuperPdpManualOperationsService
         $invoices = Invoice::query()
             ->where('company_id', $companyId)
             ->whereIn('status', [Invoice::STATUS_SENT, Invoice::STATUS_VIEWED, Invoice::STATUS_COMPLETED])
-            ->with(['customer', 'currency'])
             ->latest('invoice_date')
             ->latest('id')
             ->limit($limit)
             ->get();
+        $invoices->filter(fn (Invoice $invoice) => $invoice->customer_id)->load('customer');
+        $invoices->filter(fn (Invoice $invoice) => $invoice->currency_id)->load('currency');
         $syncs = SuperPdpInvoiceSync::query()
             ->where('company_id', $companyId)
             ->where('direction', 'out')
@@ -499,11 +500,16 @@ class SuperPdpManualOperationsService
 
     private function sync(int $companyId, int $syncId): SuperPdpInvoiceSync
     {
-        return SuperPdpInvoiceSync::query()
+        $sync = SuperPdpInvoiceSync::query()
             ->where('company_id', $companyId)
-            ->with(['invoice.customer'])
             ->whereKey($syncId)
             ->firstOrFail();
+
+        if ($sync->invoice_id) {
+            $sync->load('invoice.customer');
+        }
+
+        return $sync;
     }
 
     private function syncForInvoice(int $companyId, int $invoiceId): ?SuperPdpInvoiceSync

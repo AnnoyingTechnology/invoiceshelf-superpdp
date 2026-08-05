@@ -42,13 +42,12 @@ plus the outgoing/incoming controls.
 
 ## Production posture
 
-Production currently has the exact `v0.2.2` release installed. It has verified
-credentials, a matched InvoiceShelf company scope, and passing local EN16931
-preflight for the current invoice after the VAT/SIREN fixes. That installed
-release does not yet contain the manual-operation controls described above.
+The exact `v0.3.0` release ZIP was installed atomically in production on
+2026-08-05, with the previous module directory retained as
+`Modules/SuperPdp.v0.3.0-backup-20260805`. There were no new migrations. The
+deployment cleared InvoiceShelf caches and reloaded PHP-FPM.
 
-The next release/deployment must install this development tree before the owner
-expects those buttons. Deployment verification must remain non-submitting:
+The production safety posture remains:
 
 - `SUPERPDP_ENABLED=true` for manual operations;
 - `SUPERPDP_AUTOMATION_ENABLED=false`;
@@ -58,21 +57,27 @@ expects those buttons. Deployment verification must remain non-submitting:
 - no SUPER PDP schedule registered;
 - no real invoice submission during rollout verification.
 
-After deployment, the owner should be able to refresh the native screen, check
-an InvoiceShelf invoice locally, prepare/review it deliberately, and decide
-separately whether to send. Incoming discovery/receipt/import follows the same
-manual separation. Scheduler onboarding cutoffs are therefore not blockers for
-the requested manual workflow; they remain prerequisites only for future
-scheduled production processing.
+Post-deployment checks found all 12 SUPER PDP routes, zero synchronization rows,
+zero failures, and no registered SUPER PDP schedule. The remote identity remains
+verified in production and matches the configured company number. The manual
+workspace loads 50 recent eligible outgoing candidates, four Expense categories,
+and one eligible Expense owner. A local-only check of InvoiceShelf invoice `93`
+still passes with zero mapping issues. The deployed asset contains the outgoing
+prepare/validate and incoming-discovery controls.
 
-## Remaining release work
+The release commit passed CI on InvoiceShelf 2.1.1/PHP 8.3 and InvoiceShelf
+2.4.2/PHP 8.4, including 49 module tests, formatting, native-asset reproduction,
+private-artifact scanning, and ZIP verification:
+<https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31041006846>.
 
-1. run formatting, clean-host CI, secret/artifact scans, and release packaging;
-2. publish a new GitHub release containing the manual operations;
-3. deploy that exact ZIP atomically to production and run migrations/cache
-   clearing without changing credentials or automation flags;
-4. exercise authenticated UI/API reads and the local invoice check only;
-5. obtain the owner's explicit decision before any real provider preparation,
-   receipt, Expense import, or invoice submission.
+## Operational next steps
+
+1. the owner refreshes **Settings → SUPER PDP** (a hard refresh may be needed
+   for the newly deployed JavaScript) and visually confirms both workflow cards;
+2. use **Check invoice** freely; it remains local-only;
+3. treat **Prepare & validate**, **Receive documents**, **Import as Expense**,
+   and **Send** as separate explicit production decisions;
+4. keep scheduler onboarding cutoffs on the future-automation list; they are not
+   blockers for the requested manual workflow.
 
 No production invoice has been submitted by this implementation.

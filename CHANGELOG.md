@@ -5,6 +5,14 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-08-05
+
+### Fixed
+
+- avoid eager-loading nullable legacy invoice relationships in the manual
+  workspace and incoming evidence paths, preventing PHP 8.5/Laravel deprecation
+  warnings without hiding malformed invoices from the local check workflow.
+
 ## [0.3.0] - 2026-08-05
 
 ### Added
@@ -116,7 +124,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.0...v0.2.1
