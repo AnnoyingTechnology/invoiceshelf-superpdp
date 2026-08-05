@@ -22,18 +22,31 @@ The clean InvoiceShelf 2.1.1 / 2.4.2 matrix, UI rebuild, secret scan, and exact
 ZIP inspection pass in CI. Version `0.2.0` is the first preview artifact that
 includes the native operations screen.
 
-## Production gate
+## Production pilot
 
-Do not deploy the module against a production SUPER PDP company until the exact
-release artifact passes CI and a staged installation review. Production
-credentials must be added directly to the server environment by the instance
-owner and must never be committed or entered into the browser interface.
+Stage 1 of the authorized production pilot was completed on 2026-08-05 using
+the exact `v0.2.0` release artifact. The module is enabled in InvoiceShelf, its
+additive migrations are applied, and the configured client reaches a verified
+production SUPER PDP company. The owner-only dashboard returns the configured
+InvoiceShelf company with no credential or metadata fields. There are no sync
+rows or failures.
+
+`SUPERPDP_ENABLED`, automation, automatic submission, incoming Expense import,
+and production automation permission all remain false. No production invoice
+data has been polled, prepared, imported, or submitted. Production credentials
+were added directly to the server environment and are not committed or exposed
+to the browser.
+
+The next gate is an owner visual review of **Settings → SUPER PDP** in the normal
+InvoiceShelf session. Enabling polling or preparation after that review remains
+an explicit owner decision; submission and Expense import must remain disabled.
 
 Deployment should proceed in stages:
 
-1. install and migrate with every automation and mutation flag disabled;
-2. verify the selected InvoiceShelf company and remote SUPER PDP company using
-   the read-only interface;
+1. completed: install and migrate with every automation and mutation flag
+   disabled;
+2. in progress: verify the selected InvoiceShelf company and remote SUPER PDP
+   company using the read-only interface, including the owner's visual review;
 3. enable polling and preparation while submission and Expense import remain
    disabled;
 4. review prepared artifacts and observed failures;

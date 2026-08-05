@@ -8,9 +8,11 @@ state, scheduling, and migrations under `Modules/SuperPdp`; no InvoiceShelf core
 file is patched.
 
 The integration is implemented and exercised against the SUPER PDP sandbox,
-including a native InvoiceShelf operations screen. It has not been deployed
-against a production company and remains a preview until an authorized pilot.
-Source and preview releases are published at
+including a native InvoiceShelf operations screen. The exact `v0.2.0` artifact
+is installed for an authorized production pilot with every workflow and
+mutation gate disabled; no production invoice has been transmitted. It remains
+a preview while that staged pilot is reviewed. Source and preview releases are
+published at
 [AnnoyingTechnology/invoiceshelf-superpdp](https://github.com/AnnoyingTechnology/invoiceshelf-superpdp).
 
 Current readiness and production gates are tracked in [`STATUS.md`](STATUS.md).
@@ -41,7 +43,7 @@ Current readiness and production gates are tracked in [`STATUS.md`](STATUS.md).
 | 2.4.2 / Laravel 13 / PHP 8.4+ | Tested | The exact release ZIP was installed in a clean 2.4.2 checkout; migrations, command discovery, and all module tests passed on PHP 8.4. |
 | 3.x | Not supported yet | Its module API, directory layout, Registry integration, and signed marketplace contract differ from 2.x. |
 
-The first distributable release should target InvoiceShelf 2.x. See
+The published preview channel targets InvoiceShelf 2.x. See
 [`PUBLISHING.md`](PUBLISHING.md) for the GitHub and 3.x strategy.
 
 ## Safety defaults
