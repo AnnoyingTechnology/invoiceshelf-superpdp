@@ -60,7 +60,7 @@ function incomingEnvelope(int $id = 930001): array
 }
 
 return [
-    'polling skips outgoing pages and records incoming invoices with a cursor' => function (): void {
+    'polling requests incoming invoices and advances the cursor across pages' => function (): void {
         withRolledBackDatabase(function (): void {
             $history = [];
             $client = incomingClient([
@@ -85,6 +85,11 @@ return [
             assertSameValue('fr:received', $sync->remote_status, 'Incoming remote status should be retained separately.');
             assertSameValue('spdp-in-930001', $sync->external_id, 'Incoming external id should be locally collision-safe.');
             assertSameValue(2, count($history), 'Polling should request both pages.');
+
+            foreach ($history as $transaction) {
+                parse_str($transaction['request']->getUri()->getQuery(), $query);
+                assertSameValue('in', $query['direction'] ?? null, 'Every incoming page should use SUPER PDP direction filtering.');
+            }
         });
     },
 

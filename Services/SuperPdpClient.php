@@ -70,25 +70,15 @@ class SuperPdpClient
             'order' => $order,
         ];
 
+        if ($direction) {
+            $query['direction'] = $direction;
+        }
+
         if ($startingAfterId) {
             $query['starting_after_id'] = $startingAfterId;
         }
 
-        $list = $this->requestJson('GET', '/v1.beta/invoices', ['query' => $query]);
-
-        if (! $direction) {
-            return $list;
-        }
-
-        // SUPER PDP sandbox currently rejects the documented direction query parameter.
-        // Keep filtering in one client boundary until the API behavior matches the OpenAPI.
-        $list['data'] = collect($list['data'] ?? [])
-            ->filter(fn (array $invoice) => ($invoice['direction'] ?? null) === $direction)
-            ->values()
-            ->all();
-        $list['count'] = count($list['data']);
-
-        return $list;
+        return $this->requestJson('GET', '/v1.beta/invoices', ['query' => $query]);
     }
 
     public function generateTestInvoice(string $format = 'factur-x', bool $b2c = false): SuperPdpFile

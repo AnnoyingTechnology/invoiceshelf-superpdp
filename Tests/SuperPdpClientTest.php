@@ -23,10 +23,33 @@ function superPdpClientWithHistory(array $responses, array &$history): SuperPdpC
         'http_errors' => false,
     ]);
 
-    return new SuperPdpClient(['base_url' => 'https://api.superpdp.test'], $http);
+    return new SuperPdpClient([
+        'base_url' => 'https://api.superpdp.test',
+        'access_token' => 'test-token',
+    ], $http);
 }
 
 return [
+    'lists invoices with the native direction query parameter' => function (): void {
+        $history = [];
+        $client = superPdpClientWithHistory([
+            new Response(200, ['Content-Type' => 'application/json'], '{"data":[],"has_after":false}'),
+        ], $history);
+
+        $client->listInvoices(direction: 'in', startingAfterId: 123, limit: 25, order: 'desc');
+
+        assertSameValue(1, count($history), 'Listing invoices should send exactly one HTTP request.');
+
+        $request = $history[0]['request'];
+        parse_str($request->getUri()->getQuery(), $query);
+
+        assertSameValue('/v1.beta/invoices', $request->getUri()->getPath(), 'Invoice listing should hit the documented endpoint.');
+        assertSameValue('in', $query['direction'] ?? null, 'Invoice listing should delegate direction filtering to SUPER PDP.');
+        assertSameValue('123', $query['starting_after_id'] ?? null, 'Invoice listing should retain cursor pagination.');
+        assertSameValue('25', $query['limit'] ?? null, 'Invoice listing should retain the requested page size.');
+        assertSameValue('desc', $query['order'] ?? null, 'Invoice listing should retain the requested order.');
+    },
+
     'converts EN16931 JSON to CII without authenticating the conversion request' => function (): void {
         $history = [];
         $client = superPdpClientWithHistory([

@@ -21,7 +21,7 @@ published at
   most once from the local workflow;
 - polls remote invoice events without confusing local processing state with
   remote lifecycle status;
-- discovers incoming invoices across paginated mixed-direction results;
+- discovers incoming invoices across paginated direction-filtered results;
 - downloads and validates the EN16931 envelope and Factur-X artifact;
 - optionally imports a staged incoming invoice as one InvoiceShelf Expense;
 - runs manually, inline for diagnostics, or through Laravel's scheduler and
@@ -252,8 +252,3 @@ received a passing validation report. A subsequent sandbox-only cycle submitted
 another SUPER PDP-generated synthetic invoice and immediately synchronized its
 first `api:uploaded` event. No real customer document was uploaded, and no
 production company was called.
-
-The live beta API currently rejects the documented invoice `direction` query
-parameter. The client therefore paginates without that query parameter and
-filters each response at its boundary. Incoming cursors advance across pages
-containing only outgoing invoices so polling cannot become stuck.

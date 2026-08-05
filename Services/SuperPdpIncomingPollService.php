@@ -18,7 +18,7 @@ class SuperPdpIncomingPollService
         $hasAfter = false;
 
         do {
-            $page = $this->client->listInvoices(startingAfterId: $lastSeenId, limit: 1000);
+            $page = $this->client->listInvoices(direction: 'in', startingAfterId: $lastSeenId, limit: 1000);
             $items = $page['data'] ?? [];
             $hasAfter = (bool) ($page['has_after'] ?? false);
 
