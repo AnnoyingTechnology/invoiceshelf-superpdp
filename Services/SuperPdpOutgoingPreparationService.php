@@ -1,0 +1,85 @@
+<?php
+
+namespace Modules\SuperPdp\Services;
+
+use App\Models\Invoice;
+use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
+use RuntimeException;
+
+class SuperPdpOutgoingPreparationService
+{
+    public function __construct(
+        private readonly InvoiceShelfInvoiceMapper $mapper,
+        private readonly SuperPdpClient $client,
+        private readonly SuperPdpSyncRepository $syncRepository,
+        private readonly SuperPdpArtifactStore $artifactStore,
+        private readonly SuperPdpValidationService $validationService,
+    ) {}
+
+    public function prepare(Invoice $invoice, string $format): SuperPdpInvoiceSync
+    {
+        if (! in_array($format, ['cii', 'ubl', 'factur-x'], true)) {
+            throw new RuntimeException('Unsupported automated outgoing format: '.$format);
+        }
+
+        $payload = $this->mapper->mapToEn16931($invoice);
+        $encoded = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $payloadHash = hash('sha256', $encoded);
+        $directory = (string) config('superpdp.outgoing_artifact_path');
+        $number = $this->artifactStore->safeSegment((string) $invoice->invoice_number, 'unnumbered');
+        $jsonPath = $this->artifactStore->write(
+            $directory,
+            sprintf('invoice-%d-%s-%s.json', $invoice->id, $number, substr($payloadHash, 0, 12)),
+            $encoded.PHP_EOL,
+        );
+
+        $sync = $this->syncRepository->recordPreparedOutgoingInvoice(
+            invoice: $invoice,
+            externalId: $this->externalId($invoice),
+            processingRule: config('superpdp.default_processing_rule'),
+            payloadHash: $payloadHash,
+            metadata: [
+                'source' => 'automation',
+                'invoice_number' => $invoice->invoice_number,
+                'json_path' => $jsonPath,
+            ],
+        );
+
+        $converted = $this->client->convertInvoiceJson($payload, $format);
+        $artifactHash = hash('sha256', $converted->contents);
+        $artifactPath = $this->artifactStore->write(
+            $directory,
+            sprintf(
+                'invoice-%d-%s-%s-%s.%s',
+                $invoice->id,
+                $number,
+                $format,
+                substr($payloadHash, 0, 12),
+                $converted->extension,
+            ),
+            $converted->contents,
+        );
+        $validation = $this->client->validateInvoiceFile($artifactPath);
+
+        return $this->syncRepository->recordOutgoingConversion(
+            sync: $sync,
+            format: $format,
+            artifactPath: $artifactPath,
+            artifactHash: $artifactHash,
+            validationReport: $validation,
+            validationPassed: $this->validationService->passed($validation),
+        );
+    }
+
+    public function externalId(Invoice $invoice): string
+    {
+        $invoiceId = (int) $invoice->getKey();
+        $companyId = (int) $invoice->company_id;
+
+        if ($invoiceId <= 0 || $companyId <= 0) {
+            throw new RuntimeException('Cannot build a stable SUPER PDP external_id without saved invoice and company ids.');
+        }
+
+        return 'is-'.$companyId.'-'.$invoiceId;
+    }
+}

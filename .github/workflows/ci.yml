@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: InvoiceShelf ${{ matrix.invoiceshelf }} / PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - invoiceshelf: '2.1.1'
+            php: '8.3'
+          - invoiceshelf: '2.4.2'
+            php: '8.4'
+
+    env:
+      APP_ENV: testing
+      APP_KEY: base64:kgk/4DW1vEVy7aEvet5FPp5un6PIGe/so8H0mvoUtW0=
+      CACHE_STORE: array
+      DB_CONNECTION: sqlite
+      DB_DATABASE: ${{ github.workspace }}/host/database/database.sqlite
+      MAIL_MAILER: array
+      QUEUE_CONNECTION: database
+      SESSION_DRIVER: array
+
+    steps:
+      - name: Check out module
+        uses: actions/checkout@v4
+
+      - name: Check out InvoiceShelf
+        uses: actions/checkout@v4
+        with:
+          repository: InvoiceShelf/InvoiceShelf
+          ref: ${{ matrix.invoiceshelf }}
+          path: host
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: bcmath, curl, fileinfo, gd, intl, mbstring, pdo_sqlite, sodium, zip
+
+      - name: Install host dependencies
+        run: composer install --working-dir=host --no-interaction --prefer-dist --no-progress
+
+      - name: Install module into host
+        run: |
+          mkdir -p host/Modules/SuperPdp
+          rsync -a --exclude=.git --exclude=.github --exclude=dist --exclude=host ./ host/Modules/SuperPdp/
+          touch host/database/database.sqlite
+          php host/artisan module:enable SuperPdp
+
+      - name: Migrate clean database
+        run: php host/artisan migrate:fresh --force
+
+      - name: Run module tests
+        run: php host/Modules/SuperPdp/Tests/run.php
+
+      - name: Check formatting
+        run: host/vendor/bin/pint --test host/Modules/SuperPdp
+
+  package:
+    name: Release package
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out module
+        uses: actions/checkout@v4
+
+      - name: Set up PHP and Composer
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+
+      - name: Validate package metadata
+        run: composer validate composer.json --no-check-publish
+
+      - name: Reject private artifacts
+        run: |
+          test -z "$(find . -type f \( -name '.env' -o -iname '*.pdf' \) -print -quit)"
+          ! rg -n --hidden 'SUPERPDP_(CLIENT_ID|CLIENT_SECRET|ACCESS_TOKEN)=[^[:space:]]+' .
+
+      - name: Build development package
+        run: tools/build-release.sh 0.1.0-dev
+
+      - name: Verify package
+        run: |
+          sha256sum -c dist/invoiceshelf-superpdp-0.1.0-dev.zip.sha256
+          test -z "$(unzip -Z1 dist/invoiceshelf-superpdp-0.1.0-dev.zip | awk '$0 !~ /^SuperPdp\// || /(^|\/)\.env$/ || /\.pdf$/ {print; exit}')"
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: invoiceshelf-superpdp-dev
+          path: |
+            dist/*.zip
+            dist/*.sha256

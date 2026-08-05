@@ -1,0 +1,7 @@
+/.idea
+/.vscode
+/dist
+/vendor
+.env
+.env.*
+!.env.example

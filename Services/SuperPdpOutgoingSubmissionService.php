@@ -1,0 +1,118 @@
+<?php
+
+namespace Modules\SuperPdp\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
+use RuntimeException;
+
+class SuperPdpOutgoingSubmissionService
+{
+    public function __construct(private readonly SuperPdpSyncRepository $syncRepository) {}
+
+    public function submit(SuperPdpInvoiceSync $sync, SuperPdpClient $client, bool $pollEvents = true): SuperPdpInvoiceSync
+    {
+        return Cache::lock('superpdp:submit:'.$sync->id, 120)->block(5, function () use ($sync, $client, $pollEvents) {
+            return $this->submitLocked($sync->fresh(), $client, $pollEvents);
+        });
+    }
+
+    private function submitLocked(SuperPdpInvoiceSync $sync, SuperPdpClient $client, bool $pollEvents): SuperPdpInvoiceSync
+    {
+        $artifact = $this->artifactFor($sync);
+        $processingRule = $sync->processing_rule ?: config('superpdp.default_processing_rule');
+
+        $invoice = $client->createInvoiceFromFile(
+            path: $artifact['path'],
+            mimeType: $artifact['mime_type'],
+            externalId: (string) $sync->external_id,
+            processingRule: $processingRule,
+        );
+
+        $sync = $this->syncRepository->recordOutgoingSubmission(
+            sync: $sync,
+            invoice: $invoice,
+            artifactPath: $artifact['path'],
+            artifactHash: $artifact['hash'],
+            metadata: [
+                'format' => $artifact['format'],
+                'mime_type' => $artifact['mime_type'],
+            ],
+        );
+
+        if ($pollEvents && $sync->superpdp_invoice_id) {
+            $events = $client->listInvoiceEvents((int) $sync->superpdp_invoice_id);
+            $this->syncRepository->recordEvents($sync, $events);
+            $sync = $sync->fresh();
+        }
+
+        return $sync;
+    }
+
+    public function artifactFor(SuperPdpInvoiceSync $sync): array
+    {
+        if ($sync->direction !== 'out') {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' is not an outgoing invoice.');
+        }
+
+        if (! in_array($sync->status, ['ready_to_submit', 'submission_failed'], true)) {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' is not ready for submission.');
+        }
+
+        if ($sync->superpdp_invoice_id || $sync->submitted_at) {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' has already been submitted.');
+        }
+
+        if (! $sync->external_id) {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' has no external_id.');
+        }
+
+        if (strlen((string) $sync->external_id) > 36) {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' has an external_id longer than 36 characters.');
+        }
+
+        $metadata = $sync->metadata ?? [];
+        $converted = $metadata['converted'] ?? [];
+        $validation = $metadata['validation'] ?? [];
+
+        if (($validation['passed'] ?? null) !== true) {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' does not have a passed validation report.');
+        }
+
+        $format = (string) ($converted['format'] ?? '');
+        $path = (string) ($converted['artifact_path'] ?? '');
+        $expectedHash = (string) ($converted['artifact_hash'] ?? '');
+
+        if ($format === '' || $path === '' || $expectedHash === '') {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' is missing converted artifact metadata.');
+        }
+
+        $mimeType = $this->mimeTypeForFormat($format);
+
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new RuntimeException('Converted SUPER PDP artifact is not readable: '.$path);
+        }
+
+        $actualHash = hash_file('sha256', $path);
+
+        if ($actualHash === false || ! hash_equals($expectedHash, $actualHash)) {
+            throw new RuntimeException('Converted SUPER PDP artifact hash mismatch for sync row '.$sync->id.'.');
+        }
+
+        return [
+            'format' => $format,
+            'path' => $path,
+            'hash' => $actualHash,
+            'mime_type' => $mimeType,
+        ];
+    }
+
+    private function mimeTypeForFormat(string $format): string
+    {
+        return match ($format) {
+            'cii', 'ubl' => 'application/xml',
+            'factur-x' => 'application/pdf',
+            default => throw new RuntimeException('Unsupported converted SUPER PDP artifact format: '.$format),
+        };
+    }
+}
