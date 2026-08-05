@@ -5,6 +5,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-08-05
+
 ### Added
 
 - add a native owner-only SUPER PDP screen under InvoiceShelf Settings;
@@ -59,6 +61,7 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/releases/tag/v0.1.0

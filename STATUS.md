@@ -18,8 +18,9 @@ the development host. The PHP suite currently has 39 passing tests, including
 authorization, cross-company isolation, metadata redaction, and prevention of
 cross-company submission before an API call.
 
-The remaining pre-release work is the clean InvoiceShelf 2.1.1 / 2.4.2 CI
-matrix, exact ZIP inspection, and publishing the reviewed preview artifact.
+The clean InvoiceShelf 2.1.1 / 2.4.2 matrix, UI rebuild, secret scan, and exact
+ZIP inspection pass in CI. Version `0.2.0` is the first preview artifact that
+includes the native operations screen.
 
 ## Production gate
 
@@ -28,7 +29,7 @@ release artifact passes CI and a staged installation review. Production
 credentials must be added directly to the server environment by the instance
 owner and must never be committed or entered into the browser interface.
 
-After the interface is complete, deployment should still proceed in stages:
+Deployment should proceed in stages:
 
 1. install and migrate with every automation and mutation flag disabled;
 2. verify the selected InvoiceShelf company and remote SUPER PDP company using

@@ -29,7 +29,8 @@ Do not advertise InvoiceShelf 3.x support from the same artifact yet.
 - Composer package: `annoyingtechnology/invoiceshelf-superpdp`.
 - License: AGPL-3.0-only, aligned with the host license file and the emerging
   InvoiceShelf 3.x marketplace contract.
-- Initial support posture: public sandbox preview (`v0.1.0` pre-release).
+- Current support posture: public native-UI sandbox preview (`v0.2.0`
+  pre-release).
 - Authentication: every self-hosted installation brings its own SUPER PDP API
   client; no publisher credential is shared.
 - Production automation remains disabled by default and production support is
@@ -60,10 +61,10 @@ its root into `Modules/`, which is why the release asset must contain
 `SuperPdp/module.json`, not files directly at the ZIP root.
 
 The code has been runtime-tested on InvoiceShelf 2.1.1. The exact locally built
-release ZIP was also installed into a disposable, clean InvoiceShelf 2.4.2
-checkout on PHP 8.4: all application and module migrations completed, command
-discovery worked, and all 33 module tests passed. That clean-host exercise should
-be automated in release CI so compatibility cannot drift.
+release ZIP was also installed into disposable, clean InvoiceShelf 2.1.1 and
+2.4.2 checkouts: all application and module migrations completed, command
+discovery worked, and all 39 module tests passed. That clean-host exercise runs
+in release CI so compatibility cannot drift.
 
 ### InvoiceShelf 3.x
 
@@ -97,9 +98,9 @@ Before every tag:
 Never use the real customer invoice as a public fixture. Synthetic examples
 should cover malformed wrappers and accounting edge cases.
 
-## Suggested CI once approved
+## Current CI boundaries
 
-The initial GitHub Actions workflow should remain small and enforce only useful
+The GitHub Actions workflow remains deliberately small and enforces useful
 release boundaries:
 
 - secret scanning and forbidden-artifact checks;
