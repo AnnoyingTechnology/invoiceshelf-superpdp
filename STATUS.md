@@ -37,15 +37,17 @@ data has been polled, prepared, imported, or submitted. Production credentials
 were added directly to the server environment and are not committed or exposed
 to the browser.
 
-The next gate is an owner visual review of **Settings → SUPER PDP** in the normal
-InvoiceShelf session. Enabling polling or preparation after that review remains
-an explicit owner decision; submission and Expense import must remain disabled.
+The owner completed the visual review of **Settings → SUPER PDP** in the normal
+InvoiceShelf session on 2026-08-05. The screen reported a verified production
+connection, matched company scope, disabled automation gates, and no exchange
+activity. Enabling polling or preparation remains the next explicit owner
+decision; submission and Expense import must remain disabled.
 
 Deployment should proceed in stages:
 
 1. completed: install and migrate with every automation and mutation flag
    disabled;
-2. in progress: verify the selected InvoiceShelf company and remote SUPER PDP
+2. completed: verify the selected InvoiceShelf company and remote SUPER PDP
    company using the read-only interface, including the owner's visual review;
 3. enable polling and preparation while submission and Expense import remain
    disabled;
