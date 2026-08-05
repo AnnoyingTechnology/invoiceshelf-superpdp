@@ -5,6 +5,12 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- add an operator HOWTO covering deliberate emission, incoming staging,
+  Expense import, submission evidence, lifecycle polling, and the production
+  preview's current blockers.
+
 ## [0.2.1] - 2026-08-05
 
 ### Fixed

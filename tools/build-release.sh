@@ -42,6 +42,7 @@ release_paths=(
     composer.json
     CHANGELOG.md
     CONTRIBUTING.md
+    HOWTO.md
     module.json
     PUBLISHING.md
     README.md

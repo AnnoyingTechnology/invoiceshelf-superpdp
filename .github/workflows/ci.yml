@@ -117,6 +117,7 @@ jobs:
           test -z "$(unzip -Z1 invoiceshelf-superpdp-0.2.0-dev.zip | awk '$0 !~ /^SuperPdp\// || /(^|\/)\.env$/ || /\.pdf$/ {print; exit}')"
           unzip -Z1 invoiceshelf-superpdp-0.2.0-dev.zip | grep -qx 'SuperPdp/Resources/dist/superpdp.js'
           unzip -Z1 invoiceshelf-superpdp-0.2.0-dev.zip | grep -qx 'SuperPdp/Resources/dist/superpdp.css'
+          unzip -Z1 invoiceshelf-superpdp-0.2.0-dev.zip | grep -qx 'SuperPdp/HOWTO.md'
           unzip -Z1 invoiceshelf-superpdp-0.2.0-dev.zip | grep -qx 'SuperPdp/STATUS.md'
 
       - name: Upload package

@@ -15,7 +15,9 @@ a preview while that staged pilot is reviewed. Source and preview releases are
 published at
 [AnnoyingTechnology/invoiceshelf-superpdp](https://github.com/AnnoyingTechnology/invoiceshelf-superpdp).
 
-Current readiness and production gates are tracked in [`STATUS.md`](STATUS.md).
+Use [`HOWTO.md`](HOWTO.md) for the emission, reception, and submission-evidence
+workflow. Current readiness and production gates are tracked in
+[`STATUS.md`](STATUS.md).
 
 ## What it does
 
