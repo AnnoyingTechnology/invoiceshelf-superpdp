@@ -33,6 +33,7 @@ release_paths=(
     Http
     Jobs
     Providers
+    Resources
     Routes
     Services
     Tests
@@ -45,6 +46,7 @@ release_paths=(
     PUBLISHING.md
     README.md
     SECURITY.md
+    STATUS.md
 )
 
 if [[ -f "${module_dir}/LICENSE" ]]; then

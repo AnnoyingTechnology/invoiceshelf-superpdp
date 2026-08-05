@@ -27,6 +27,7 @@ function submissionTestInvoiceFixture(int $id): Invoice
 {
     return (new Invoice)->forceFill([
         'id' => $id,
+        'company_id' => 990001,
         'invoice_number' => 'SUBMIT-'.$id,
     ]);
 }
@@ -156,6 +157,34 @@ return [
                 assertSameValue('Bearer test-token', $request->getHeaderLine('Authorization'), 'Submission should be authenticated.');
             });
         } finally {
+            @unlink($path);
+        }
+    },
+
+    'refuses to submit a sync row from another InvoiceShelf company' => function (): void {
+        $path = submissionTestArtifact('<?xml version="1.0"?><Invoice/>');
+        $previousCompanyId = config('superpdp.invoiceshelf_company_id');
+
+        try {
+            submissionTestWithRolledBackDatabase(function () use ($path): void {
+                $sync = submissionTestReadySync($path, 'cii');
+                $history = [];
+                $client = submissionTestClient([], $history);
+                config(['superpdp.invoiceshelf_company_id' => 990002]);
+
+                try {
+                    (new SuperPdpOutgoingSubmissionService(new SuperPdpSyncRepository))->submit($sync, $client, pollEvents: false);
+                } catch (RuntimeException $e) {
+                    assertTrue(str_contains($e->getMessage(), 'configured InvoiceShelf company'), 'Cross-company submission should fail with a clear scope error.');
+                    assertSameValue(0, count($history), 'Cross-company submission must fail before an API request is sent.');
+
+                    return;
+                }
+
+                throw new RuntimeException('Expected cross-company submission to be rejected.');
+            });
+        } finally {
+            config(['superpdp.invoiceshelf_company_id' => $previousCompanyId]);
             @unlink($path);
         }
     },

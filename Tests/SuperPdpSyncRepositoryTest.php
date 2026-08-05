@@ -21,6 +21,7 @@ function repositoryInvoiceFixture(int $id = 900001): Invoice
 {
     return (new Invoice)->forceFill([
         'id' => $id,
+        'company_id' => 990001,
         'invoice_number' => 'TEST-'.$id,
     ]);
 }
@@ -47,6 +48,7 @@ return [
             );
 
             assertSameValue('prepared', $sync->status, 'Prepared sync rows should not look submitted.');
+            assertSameValue(990001, (int) $sync->company_id, 'Prepared sync rows should retain their InvoiceShelf company scope.');
             assertSameValue(900001, (int) $sync->invoice_id, 'Prepared sync row should reference the InvoiceShelf invoice id.');
             assertSameValue(null, $sync->submitted_at, 'Prepared sync rows should not set submitted_at.');
             assertSameValue('repository-test', $sync->metadata['prepared']['source'], 'Prepared metadata source should be retained.');

@@ -6,18 +6,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
 use Modules\SuperPdp\Entities\SuperPdpSyncCursor;
+use Modules\SuperPdp\Exceptions\SuperPdpHttpException;
 use Throwable;
 
 class SuperPdpHealthService
 {
     public function __construct(private readonly SuperPdpClient $client) {}
 
-    public function snapshot(bool $includeRemote = false): array
+    public function snapshot(bool $includeRemote = false, ?int $companyId = null): array
     {
         $credentialsConfigured = (bool) (
             config('superpdp.access_token')
             || (config('superpdp.client_id') && config('superpdp.client_secret'))
         );
+        $configuredCompanyId = (int) config('superpdp.invoiceshelf_company_id');
         $payload = [
             'configuration' => [
                 'enabled' => (bool) config('superpdp.enabled'),
@@ -26,11 +28,15 @@ class SuperPdpHealthService
                 'incoming_auto_import' => (bool) config('superpdp.incoming_auto_import'),
                 'production_automation_allowed' => (bool) config('superpdp.allow_production_automation'),
                 'credentials_configured' => $credentialsConfigured,
+                'invoiceshelf_company_configured' => $configuredCompanyId > 0,
+                'selected_company_matches_configuration' => $companyId
+                    ? $configuredCompanyId > 0 && $configuredCompanyId === $companyId
+                    : null,
                 'base_url' => config('superpdp.base_url'),
                 'queue' => config('superpdp.queue'),
                 'outgoing_format' => config('superpdp.outgoing_format'),
             ],
-            'local' => $this->localState(),
+            'local' => $this->localState($companyId),
         ];
 
         if ($includeRemote && $credentialsConfigured) {
@@ -53,7 +59,9 @@ class SuperPdpHealthService
             } catch (Throwable $e) {
                 $payload['remote'] = [
                     'reachable' => false,
-                    'error' => $e->getMessage(),
+                    'error' => $e instanceof SuperPdpHttpException
+                        ? 'SUPER PDP returned HTTP '.$e->status.'.'
+                        : 'The remote connectivity check failed.',
                 ];
             }
         }
@@ -61,19 +69,29 @@ class SuperPdpHealthService
         return $payload;
     }
 
-    private function localState(): array
+    private function localState(?int $companyId): array
     {
         if (! Schema::hasTable('super_pdp_invoice_syncs')) {
             return ['migrated' => false];
         }
 
-        $byDirection = SuperPdpInvoiceSync::query()
+        if ($companyId && ! Schema::hasColumn('super_pdp_invoice_syncs', 'company_id')) {
+            return ['migrated' => false];
+        }
+
+        $syncs = SuperPdpInvoiceSync::query();
+
+        if ($companyId) {
+            $syncs->where('company_id', $companyId);
+        }
+
+        $byDirection = (clone $syncs)
             ->select('direction', DB::raw('count(*) as total'))
             ->groupBy('direction')
             ->pluck('total', 'direction')
             ->map(fn ($count) => (int) $count)
             ->all();
-        $byStatus = SuperPdpInvoiceSync::query()
+        $byStatus = (clone $syncs)
             ->select('status', DB::raw('count(*) as total'))
             ->groupBy('status')
             ->pluck('total', 'status')
@@ -94,10 +112,10 @@ class SuperPdpHealthService
             'sync_rows' => array_sum($byDirection),
             'by_direction' => $byDirection,
             'by_status' => $byStatus,
-            'failures' => (int) SuperPdpInvoiceSync::query()->whereNotNull('last_error')->count(),
+            'failures' => (int) (clone $syncs)->whereNotNull('last_error')->count(),
             'queue_depth' => $queueDepth,
             'failed_queue_jobs' => $failedQueueJobs,
-            'last_synced_at' => SuperPdpInvoiceSync::query()->max('last_synced_at'),
+            'last_synced_at' => (clone $syncs)->max('last_synced_at'),
             'incoming_cursor' => $cursor ? [
                 'last_seen_id' => $cursor->last_seen_id ? (int) $cursor->last_seen_id : null,
                 'updated_at' => $cursor->updated_at?->toIso8601String(),

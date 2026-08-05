@@ -35,6 +35,7 @@ class SuperPdpSyncRepository
         }
 
         $values = [
+            'company_id' => $invoice->company_id ?: null,
             'invoice_id' => $invoiceId,
             'direction' => 'out',
             'external_id' => $externalId,
@@ -83,6 +84,7 @@ class SuperPdpSyncRepository
         }
 
         $sync->forceFill([
+            'company_id' => $invoice->company_id ?: null,
             'external_id' => $externalId,
             'processing_rule' => config('superpdp.default_processing_rule'),
             'status' => $status,
@@ -244,12 +246,14 @@ class SuperPdpSyncRepository
         ?string $processingRule,
         ?string $payloadHash,
         array $metadata = [],
+        ?int $companyId = null,
     ): SuperPdpInvoiceSync {
         $superPdpInvoiceId = isset($invoice['id']) ? (int) $invoice['id'] : null;
 
         return SuperPdpInvoiceSync::query()->updateOrCreate(
             ['external_id' => $externalId],
             [
+                'company_id' => $companyId ?: $this->configuredCompanyId(),
                 'direction' => $direction,
                 'processing_rule' => $processingRule,
                 'superpdp_invoice_id' => $superPdpInvoiceId,
@@ -268,12 +272,19 @@ class SuperPdpSyncRepository
     public function recordIncomingInvoice(array $invoice): SuperPdpInvoiceSync
     {
         $superPdpInvoiceId = (int) $invoice['id'];
+        $companyId = $this->configuredCompanyId();
+
+        if (! $companyId) {
+            throw new RuntimeException('Set SUPERPDP_INVOICESHELF_COMPANY_ID before recording incoming invoices.');
+        }
+
         $sync = SuperPdpInvoiceSync::query()->firstOrNew(['superpdp_invoice_id' => $superPdpInvoiceId]);
         $localStatus = in_array($sync->status, ['incoming_staged', 'imported', 'import_blocked'], true)
             ? $sync->status
             : 'received';
 
         $sync->forceFill([
+            'company_id' => $sync->company_id ?: $companyId,
             'direction' => 'in',
             'external_id' => $sync->external_id ?: 'spdp-in-'.$superPdpInvoiceId,
             'status' => $localStatus,
@@ -345,6 +356,7 @@ class SuperPdpSyncRepository
     public function recordIncomingImport(SuperPdpInvoiceSync $sync, Expense $expense): SuperPdpInvoiceSync
     {
         $sync->forceFill([
+            'company_id' => $sync->company_id ?: (int) $expense->company_id,
             'expense_id' => (int) $expense->getKey(),
             'status' => 'imported',
             'last_error' => null,
@@ -457,5 +469,12 @@ class SuperPdpSyncRepository
         }
 
         return $metadata;
+    }
+
+    private function configuredCompanyId(): ?int
+    {
+        $companyId = (int) (config('superpdp.invoiceshelf_company_id') ?: config('superpdp.incoming_company_id'));
+
+        return $companyId > 0 ? $companyId : null;
     }
 }

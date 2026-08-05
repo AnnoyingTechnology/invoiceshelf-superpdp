@@ -19,6 +19,7 @@ class SuperPdpOutgoingSubmissionService
 
     private function submitLocked(SuperPdpInvoiceSync $sync, SuperPdpClient $client, bool $pollEvents): SuperPdpInvoiceSync
     {
+        $this->assertConfiguredCompany($sync);
         $artifact = $this->artifactFor($sync);
         $processingRule = $sync->processing_rule ?: config('superpdp.default_processing_rule');
 
@@ -114,5 +115,18 @@ class SuperPdpOutgoingSubmissionService
             'factur-x' => 'application/pdf',
             default => throw new RuntimeException('Unsupported converted SUPER PDP artifact format: '.$format),
         };
+    }
+
+    private function assertConfiguredCompany(SuperPdpInvoiceSync $sync): void
+    {
+        $configuredCompanyId = (int) config('superpdp.invoiceshelf_company_id');
+
+        if ($configuredCompanyId <= 0) {
+            throw new RuntimeException('Set SUPERPDP_INVOICESHELF_COMPANY_ID before submitting invoices to SUPER PDP.');
+        }
+
+        if ((int) $sync->company_id !== $configuredCompanyId) {
+            throw new RuntimeException('SUPER PDP sync row '.$sync->id.' does not belong to the configured InvoiceShelf company.');
+        }
     }
 }

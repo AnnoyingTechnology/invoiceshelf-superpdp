@@ -15,9 +15,11 @@ that shape, so attach the artifact produced by `tools/build-release.sh`.
 
 Start with an InvoiceShelf 2.x release channel. A practical sequence is:
 
-1. `0.1.x`: sandbox preview; the clean InvoiceShelf 2.1.1 and 2.4.2 matrix is now passing.
-2. `0.9.x`: release candidate after documented upgrade/rollback testing.
-3. `1.0.0`: after an authorized production pilot and operator runbook review.
+1. `0.1.x`: backend-focused sandbox preview.
+2. `0.2.x`: native InvoiceShelf operations-screen preview with owner-only,
+   selected-company observability.
+3. `0.9.x`: release candidate after documented upgrade/rollback testing.
+4. `1.0.0`: after an authorized production pilot and operator runbook review.
 
 Do not advertise InvoiceShelf 3.x support from the same artifact yet.
 
@@ -32,6 +34,8 @@ Do not advertise InvoiceShelf 3.x support from the same artifact yet.
   client; no publisher credential is shared.
 - Production automation remains disabled by default and production support is
   not claimed before an authorized pilot.
+- The native interface is required in every production candidate; CLI and JSON
+  observability alone are insufficient.
 
 ## Authentication implications
 

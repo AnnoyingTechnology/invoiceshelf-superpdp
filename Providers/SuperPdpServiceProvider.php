@@ -2,6 +2,7 @@
 
 namespace Modules\SuperPdp\Providers;
 
+use App\Services\Module\ModuleFacade;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\ServiceProvider;
 use Modules\SuperPdp\Console\Commands\SuperPdpDownloadInvoiceCommand;
@@ -31,6 +32,9 @@ class SuperPdpServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
         $this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
+        ModuleFacade::script('superpdp', __DIR__.'/../Resources/dist/superpdp.js');
+        ModuleFacade::style('superpdp', __DIR__.'/../Resources/dist/superpdp.css');
+        $this->app->booted(fn () => $this->registerSettingsMenu());
 
         if ($this->app->runningInConsole()) {
             $this->commands([
@@ -58,5 +62,22 @@ class SuperPdpServiceProvider extends ServiceProvider
                     ->withoutOverlapping(10);
             }
         }
+    }
+
+    private function registerSettingsMenu(): void
+    {
+        $menu = \Menu::get('setting_menu');
+
+        if (! $menu) {
+            return;
+        }
+
+        $menu->add('superpdp.navigation', '/admin/settings/superpdp')
+            ->data('icon', 'CloudIcon')
+            ->data('name', 'SUPER PDP')
+            ->data('owner_only', true)
+            ->data('ability', '')
+            ->data('model', '')
+            ->data('group', '');
     }
 }

@@ -17,7 +17,11 @@ return [
         withRolledBackDatabase(function (): void {
             $directory = sys_get_temp_dir().'/superpdp-preparation-'.bin2hex(random_bytes(6));
             $previousDirectory = config('superpdp.outgoing_artifact_path');
-            config(['superpdp.outgoing_artifact_path' => $directory]);
+            $previousCompanyId = config('superpdp.invoiceshelf_company_id');
+            config([
+                'superpdp.outgoing_artifact_path' => $directory,
+                'superpdp.invoiceshelf_company_id' => 77,
+            ]);
 
             try {
                 $mock = new PreparationMockHandler([
@@ -57,7 +61,10 @@ return [
                     'Recorded converted hash should match the artifact.',
                 );
             } finally {
-                config(['superpdp.outgoing_artifact_path' => $previousDirectory]);
+                config([
+                    'superpdp.outgoing_artifact_path' => $previousDirectory,
+                    'superpdp.invoiceshelf_company_id' => $previousCompanyId,
+                ]);
                 File::deleteDirectory($directory);
             }
         });

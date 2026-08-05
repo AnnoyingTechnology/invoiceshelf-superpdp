@@ -18,6 +18,8 @@ class SuperPdpOutgoingPreparationService
 
     public function prepare(Invoice $invoice, string $format): SuperPdpInvoiceSync
     {
+        $this->assertConfiguredCompany($invoice);
+
         if (! in_array($format, ['cii', 'ubl', 'factur-x'], true)) {
             throw new RuntimeException('Unsupported automated outgoing format: '.$format);
         }
@@ -81,5 +83,18 @@ class SuperPdpOutgoingPreparationService
         }
 
         return 'is-'.$companyId.'-'.$invoiceId;
+    }
+
+    private function assertConfiguredCompany(Invoice $invoice): void
+    {
+        $configuredCompanyId = (int) config('superpdp.invoiceshelf_company_id');
+
+        if ($configuredCompanyId <= 0) {
+            throw new RuntimeException('Set SUPERPDP_INVOICESHELF_COMPANY_ID before preparing invoices through SUPER PDP.');
+        }
+
+        if ((int) $invoice->company_id !== $configuredCompanyId) {
+            throw new RuntimeException('Invoice '.$invoice->id.' does not belong to the configured SUPER PDP InvoiceShelf company.');
+        }
     }
 }

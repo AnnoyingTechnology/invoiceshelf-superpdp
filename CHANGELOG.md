@@ -5,6 +5,28 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- add a native owner-only SUPER PDP screen under InvoiceShelf Settings;
+- show redacted connection state, automation gates, queue health, company-scoped
+  synchronization totals, recent activity, and failures;
+- add browser asset building and a Chromium smoke test;
+- add selected-company persistence and backfill for synchronization rows.
+
+### Changed
+
+- use SUPER PDP's now-functional native invoice `direction` filter;
+- require `SUPERPDP_INVOICESHELF_COMPANY_ID` before incoming persistence,
+  automated preparation, or outgoing submission;
+- scope status/dashboard output to the selected InvoiceShelf company and limit
+  the web interface to the selected company's owner.
+
+### Security
+
+- prevent cross-company submission before any SUPER PDP API request;
+- exclude stored provider/invoice metadata and OAuth credential values from the
+  browser dashboard payload.
+
 ## [0.1.1] - 2026-08-05
 
 ### Changed

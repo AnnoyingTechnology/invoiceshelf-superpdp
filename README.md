@@ -7,10 +7,13 @@ through [SUPER PDP](https://www.superpdp.tech/). It keeps all integration code,
 state, scheduling, and migrations under `Modules/SuperPdp`; no InvoiceShelf core
 file is patched.
 
-The module is implemented and exercised against the SUPER PDP sandbox. It has
-not been deployed against a production company. Source and preview releases are
-published at
+The integration is implemented and exercised against the SUPER PDP sandbox,
+including a native InvoiceShelf operations screen. It has not been deployed
+against a production company and remains a preview until an authorized pilot.
+Source and preview releases are published at
 [AnnoyingTechnology/invoiceshelf-superpdp](https://github.com/AnnoyingTechnology/invoiceshelf-superpdp).
+
+Current readiness and production gates are tracked in [`STATUS.md`](STATUS.md).
 
 ## What it does
 
@@ -27,6 +30,8 @@ published at
 - runs manually, inline for diagnostics, or through Laravel's scheduler and
   queue;
 - exposes a redacted operational status command and authenticated API endpoint.
+- adds an owner-only SUPER PDP screen to InvoiceShelf Settings for connection,
+  automation, queue, incoming/outgoing state, and failure visibility.
 
 ## Compatibility
 
@@ -91,6 +96,7 @@ SUPERPDP_ENABLED=false
 SUPERPDP_BASE_URL=https://api.superpdp.tech
 SUPERPDP_CLIENT_ID=
 SUPERPDP_CLIENT_SECRET=
+SUPERPDP_INVOICESHELF_COMPANY_ID=
 SUPERPDP_COMPANY_NUMBER_SCHEME=fr_siren
 SUPERPDP_COMPANY_NUMBER=
 SUPERPDP_SELLER_ELECTRONIC_ADDRESS_SCHEME=0225
@@ -105,6 +111,9 @@ should use the `SUPERPDP_*` names.
 
 The default `0225` electronic-address scheme carries a French SIREN. A 14-digit
 SIRET is normalized to its first nine digits; malformed values fail closed.
+`SUPERPDP_INVOICESHELF_COMPANY_ID` binds synchronization rows and the native
+operations screen to one InvoiceShelf company. It must be set before polling or
+automation is enabled.
 
 After changing the environment:
 
@@ -118,6 +127,23 @@ The status output reports whether credentials are configured but never returns
 them. The equivalent authenticated API endpoint is
 `GET /api/v1/superpdp/status`; append `?remote=1` for the read-only connectivity
 check.
+
+## Native InvoiceShelf interface
+
+Company owners can open **Settings → SUPER PDP**. The module registers this as a
+child of InvoiceShelf's existing authenticated Settings route; it does not add a
+second application or login. The page uses the selected-company header already
+managed by InvoiceShelf and shows only synchronization rows belonging to that
+company.
+
+The screen displays redacted credential presence, endpoint and remote
+environment checks, all automation gates, queue health, direction/status totals,
+recent synchronization rows, and truncated failure messages. Provider payloads,
+stored invoice metadata, client IDs, secrets, and access tokens are never sent
+to the browser.
+
+Configuration and submission remain server-controlled. The interface does not
+write `.env`, toggle production gates, or provide a one-click submission action.
 
 ### Authentication model
 
@@ -223,10 +249,12 @@ vendor/bin/pint --test Modules/SuperPdp
 composer validate Modules/SuperPdp/composer.json --no-check-publish
 ```
 
-The 33-test suite covers mapping and identifier compliance, conversion and validation,
+The 39-test suite covers mapping and identifier compliance, conversion and validation,
 artifact integrity, submission idempotency, retry state, incoming pagination,
 clean-PDF rejection, Expense ownership and idempotency, queue dispatch,
-production gates, event ordering, and credential redaction.
+production gates, event ordering, native-dashboard authorization, company
+isolation, provider-metadata isolation, and credential redaction. The browser
+smoke test in `Tests/ui-smoke.mjs` also exercises the rendered route in Chromium.
 
 The customer PDF supplied for local evaluation is not part of the repository or
 test fixtures. It begins with an HTTP response envelope before the PDF marker;
@@ -237,7 +265,8 @@ customer data.
 
 - InvoiceShelf 3.x requires a dedicated port and marketplace manifest.
 - The module polls; it does not expose a SUPER PDP webhook receiver.
-- It has command/API observability but no InvoiceShelf settings UI.
+- The native interface is operational/read-only; server environment changes and
+  invoice submission remain deliberate operator actions.
 - Automatic Expense creation is intentionally opt-in and records the gross
   amount with the original invoice attached; richer tax-ledger posting is left
   to an explicit accounting design.

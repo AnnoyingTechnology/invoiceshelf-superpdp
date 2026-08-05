@@ -13,6 +13,7 @@ require $root.'/vendor/autoload.php';
 
 $app = require $root.'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
+config(['superpdp.invoiceshelf_company_id' => 990001]);
 
 $tests = [];
 
@@ -24,6 +25,7 @@ foreach ([
     'SuperPdpOutgoingPreparationServiceTest.php',
     'SuperPdpIncomingServiceTest.php',
     'SuperPdpAutomationTest.php',
+    'SuperPdpDashboardTest.php',
 ] as $testFile) {
     $tests = array_merge($tests, require __DIR__.'/'.$testFile);
 }

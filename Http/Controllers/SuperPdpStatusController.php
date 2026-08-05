@@ -10,6 +10,11 @@ class SuperPdpStatusController extends Controller
 {
     public function __invoke(Request $request, SuperPdpHealthService $healthService)
     {
-        return response()->json($healthService->snapshot($request->boolean('remote')));
+        abort_unless($request->user()?->isOwner(), 403);
+
+        return response()->json($healthService->snapshot(
+            includeRemote: $request->boolean('remote'),
+            companyId: (int) $request->header('company'),
+        ));
     }
 }
