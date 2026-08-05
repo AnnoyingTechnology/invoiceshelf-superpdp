@@ -42,9 +42,10 @@ plus the outgoing/incoming controls.
 
 ## Production posture
 
-The exact `v0.3.0` release ZIP was installed atomically in production on
+The exact `v0.3.2` release ZIP was installed atomically in production on
 2026-08-05, with the previous module directory retained as
-`Modules/SuperPdp.v0.3.0-backup-20260805`. There were no new migrations. The
+`Modules/SuperPdp.v0.3.2-backup-20260805`. Earlier `v0.3.0` and `v0.3.1`
+deployment backups are also retained. There were no new migrations. The
 deployment cleared InvoiceShelf caches and reloaded PHP-FPM.
 
 The production safety posture remains:
@@ -63,12 +64,15 @@ verified in production and matches the configured company number. The manual
 workspace loads 50 recent eligible outgoing candidates, four Expense categories,
 and one eligible Expense owner. A local-only check of InvoiceShelf invoice `93`
 still passes with zero mapping issues. The deployed asset contains the outgoing
-prepare/validate and incoming-discovery controls.
+prepare/validate and incoming-discovery controls. The manual workspace also
+passes a production PHP 8.5 deprecation-to-exception check without warnings.
 
 The release commit passed CI on InvoiceShelf 2.1.1/PHP 8.3 and InvoiceShelf
 2.4.2/PHP 8.4, including 49 module tests, formatting, native-asset reproduction,
 private-artifact scanning, and ZIP verification:
 <https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31041006846>.
+The final `v0.3.2` patch passed the same matrix and package checks:
+<https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31041784545>.
 
 ## Operational next steps
 
