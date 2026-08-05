@@ -96,8 +96,8 @@ jobs:
           git diff --exit-code -- Resources/dist
           node --check Resources/dist/superpdp.js
           test -s Resources/dist/superpdp.css
-          ! rg -n 'Module (enabled|disabled)' Resources/scripts Resources/dist
-          rg -n 'Processing paused' Resources/scripts Resources/dist
+          ! grep -RInE 'Module (enabled|disabled)' Resources/scripts Resources/dist
+          grep -RInF 'Processing paused' Resources/scripts Resources/dist
 
       - name: Validate package metadata
         run: composer validate composer.json --no-check-publish
@@ -105,7 +105,7 @@ jobs:
       - name: Reject private artifacts
         run: |
           test -z "$(find . -type f \( -name '.env' -o -iname '*.pdf' \) -print -quit)"
-          ! rg -n --hidden 'SUPERPDP_(CLIENT_ID|CLIENT_SECRET|ACCESS_TOKEN)=[^[:space:]]+' .
+          ! grep -RInIE --exclude-dir=.git 'SUPERPDP_(CLIENT_ID|CLIENT_SECRET|ACCESS_TOKEN)=[^[:space:]]+' .
 
       - name: Build development package
         run: tools/build-release.sh 0.2.0-dev
