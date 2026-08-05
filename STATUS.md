@@ -25,25 +25,28 @@ includes the native operations screen.
 ## Production pilot
 
 Stage 1 of the authorized production pilot was completed on 2026-08-05. The
-exact `v0.2.1` release artifact is installed. The module is enabled in
+exact `v0.2.2` release artifact is installed. The module is enabled in
 InvoiceShelf, its additive migrations are applied, and the configured client
 reaches a verified production SUPER PDP company. The owner-only dashboard
 returns the configured InvoiceShelf company with no credential or metadata
 fields. There are no sync rows or failures.
 
-`SUPERPDP_ENABLED`, automation, automatic submission, incoming Expense import,
-and production automation permission all remain false. No production invoice
-data has been polled, prepared, imported, or submitted. Production credentials
-were added directly to the server environment and are not committed or exposed
-to the browser.
+The base processing gate is enabled, but scheduled processing, automatic
+submission, incoming Expense import, and production automation permission all
+remain false. No SUPER PDP schedule is registered. No production invoice data
+has been sent to the provider, polled, imported, or submitted. Production
+credentials were added directly to the server environment and are not committed
+or exposed to the browser.
 
 The owner completed the visual review of **Settings → SUPER PDP** in the normal
 InvoiceShelf session on 2026-08-05. The screen reported a verified production
 connection, matched company scope, disabled automation gates, and no exchange
 activity. Version `v0.2.1` was then deployed to replace the misleading module
 status wording with explicit processing state and an explanatory paused-state
-message. Enabling polling or preparation remains the next explicit owner
-decision; submission and Expense import must remain disabled.
+message. Version `v0.2.2` added normal InvoiceShelf invoice-level VAT support;
+a no-write, no-API preflight of the current production invoice now passes with
+no mapping issues. Provider-side preparation or polling remains the next
+explicit owner decision; submission and Expense import must remain disabled.
 
 Deployment should proceed in stages:
 
