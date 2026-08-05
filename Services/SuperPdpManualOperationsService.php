@@ -2,6 +2,8 @@
 
 namespace Modules\SuperPdp\Services;
 
+use App\Models\Currency;
+use App\Models\Customer;
 use App\Models\ExpenseCategory;
 use App\Models\Invoice;
 use App\Models\User;
@@ -304,8 +306,18 @@ class SuperPdpManualOperationsService
             ->latest('id')
             ->limit($limit)
             ->get();
-        $invoices->filter(fn (Invoice $invoice) => $invoice->customer_id)->load('customer');
-        $invoices->filter(fn (Invoice $invoice) => $invoice->currency_id)->load('currency');
+        $customers = Customer::query()
+            ->whereIn('id', $invoices->pluck('customer_id')->filter()->unique())
+            ->get()
+            ->keyBy('id');
+        $currencies = Currency::query()
+            ->whereIn('id', $invoices->pluck('currency_id')->filter()->unique())
+            ->get()
+            ->keyBy('id');
+        $invoices->each(function (Invoice $invoice) use ($customers, $currencies): void {
+            $invoice->setRelation('customer', $customers->get($invoice->customer_id));
+            $invoice->setRelation('currency', $currencies->get($invoice->currency_id));
+        });
         $syncs = SuperPdpInvoiceSync::query()
             ->where('company_id', $companyId)
             ->where('direction', 'out')
@@ -354,6 +366,7 @@ class SuperPdpManualOperationsService
                 ->map(fn (ExpenseCategory $category) => ['id' => (int) $category->id, 'name' => $category->name])
                 ->all(),
             'creators' => User::query()
+                ->without('currency')
                 ->whereHas('companies', fn ($query) => $query->where('companies.id', $companyId))
                 ->orderBy('name')
                 ->get(['users.id', 'users.name'])

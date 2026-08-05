@@ -8,7 +8,7 @@ state, scheduling, and migrations under `Modules/SuperPdp`; no InvoiceShelf core
 file is patched.
 
 The integration is implemented and exercised against the SUPER PDP sandbox,
-including a native InvoiceShelf operations screen. Version `v0.3.1` provides the
+including a native InvoiceShelf operations screen. Version `v0.3.2` provides the
 complete manual send/receive workflow while leaving scheduled
 processing and every automatic mutation independently disabled. No production
 invoice has been submitted by this implementation. Source and preview releases
