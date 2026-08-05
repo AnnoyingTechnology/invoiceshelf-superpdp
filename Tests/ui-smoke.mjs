@@ -67,7 +67,7 @@ try {
   }
 
   const content = await page.$eval('.spdp-page', (element) => element.textContent)
-  const requiredText = ['SUPER PDP', 'Connection', 'Automation gates', 'Recent exchange activity']
+  const requiredText = ['SUPER PDP', 'Connection', 'Processing controls', 'Recent exchange activity']
 
   for (const text of requiredText) {
     if (!content.includes(text)) {

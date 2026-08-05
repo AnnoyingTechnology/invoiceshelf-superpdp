@@ -5,6 +5,15 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-08-05
+
+### Fixed
+
+- distinguish the installed module from its server-side processing gate in the
+  native interface;
+- explain that an empty activity table is expected while invoice processing is
+  paused.
+
 ## [0.2.0] - 2026-08-05
 
 ### Added
@@ -61,7 +70,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/releases/tag/v0.1.0

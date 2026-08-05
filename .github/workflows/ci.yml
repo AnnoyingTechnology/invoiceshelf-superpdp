@@ -96,6 +96,8 @@ jobs:
           git diff --exit-code -- Resources/dist
           node --check Resources/dist/superpdp.js
           test -s Resources/dist/superpdp.css
+          ! rg -n 'Module (enabled|disabled)' Resources/scripts Resources/dist
+          rg -n 'Processing paused' Resources/scripts Resources/dist
 
       - name: Validate package metadata
         run: composer validate composer.json --no-check-publish

@@ -35,6 +35,11 @@
       This is not the InvoiceShelf company configured for SUPER PDP. Switch company to view its synchronization state.
     </div>
 
+    <div v-if="!loading && dashboard && !configuration.enabled" class="spdp-alert spdp-alert-info">
+      <strong>Invoice processing is paused.</strong> Connection checks remain available, but invoice discovery,
+      preparation, import and submission will not run until processing is explicitly enabled on the server.
+    </div>
+
     <div v-if="dashboard" class="spdp-stack">
       <section class="spdp-grid spdp-grid-overview">
         <article class="spdp-card">
@@ -55,16 +60,16 @@
 
         <article class="spdp-card">
           <div class="spdp-card-heading">
-            <h3>Automation gates</h3>
+            <h3>Processing controls</h3>
             <span :class="['spdp-badge', configuration.enabled ? 'spdp-badge-ok' : 'spdp-badge-muted']">
-              {{ configuration.enabled ? 'Module enabled' : 'Module disabled' }}
+              {{ configuration.enabled ? 'Processing enabled' : 'Processing paused' }}
             </span>
           </div>
           <ul class="spdp-gates">
-            <li><span>Scheduled automation</span><strong>{{ enabledDisabled(configuration.automation_enabled) }}</strong></li>
+            <li><span>Scheduled processing</span><strong>{{ enabledDisabled(configuration.automation_enabled) }}</strong></li>
             <li><span>Automatic submission</span><strong>{{ enabledDisabled(configuration.auto_submit) }}</strong></li>
             <li><span>Automatic Expense import</span><strong>{{ enabledDisabled(configuration.incoming_auto_import) }}</strong></li>
-            <li><span>Production automation</span><strong>{{ enabledDisabled(configuration.production_automation_allowed) }}</strong></li>
+            <li><span>Production processing permission</span><strong>{{ enabledDisabled(configuration.production_automation_allowed) }}</strong></li>
             <li><span>Selected company scope</span><strong>{{ companyScopeLabel }}</strong></li>
             <li><span>Queue</span><strong>{{ configuration.queue || 'default' }}</strong></li>
             <li><span>Outgoing format</span><strong>{{ configuration.outgoing_format || '—' }}</strong></li>
@@ -134,7 +139,7 @@
                 <td>{{ formatDate(row.last_synced_at || row.updated_at) }}</td>
               </tr>
               <tr v-if="activity.rows.length === 0">
-                <td colspan="5" class="spdp-empty">No synchronization records match these filters.</td>
+                <td colspan="5" class="spdp-empty">{{ emptyActivityMessage }}</td>
               </tr>
             </tbody>
           </table>
@@ -161,6 +166,15 @@ const health = computed(() => dashboard.value?.health || { configuration: {}, lo
 const configuration = computed(() => health.value.configuration || {})
 const activity = computed(() => dashboard.value?.activity || { total: 0, rows: [] })
 const knownStatuses = computed(() => Object.keys(health.value.local?.by_status || {}).sort())
+const emptyActivityMessage = computed(() => {
+  if (!configuration.value.enabled) {
+    return 'No exchange activity. Processing is paused, so invoice discovery and preparation have not run.'
+  }
+
+  if (filters.direction || filters.status) return 'No synchronization records match these filters.'
+
+  return 'No exchange activity has been recorded yet.'
+})
 const connectionBadge = computed(() => {
   if (!configuration.value.credentials_configured) return { label: 'Not configured', className: 'spdp-badge-warning' }
   if (!health.value.remote) return { label: 'Not checked', className: 'spdp-badge-muted' }
@@ -281,6 +295,7 @@ onMounted(() => load(false))
 .spdp-alert { border: 1px solid; border-radius: .5rem; font-size: .875rem; margin-bottom: 1.25rem; padding: .8rem 1rem; }
 .spdp-alert-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 .spdp-alert-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.spdp-alert-info { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
 .spdp-loading { background: #fff; border: 1px solid #e5e7eb; border-radius: .625rem; color: #6b7280; padding: 2rem; text-align: center; }
 @media (max-width: 1100px) { .spdp-grid-overview { grid-template-columns: 1fr; } .spdp-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .spdp-page { padding-left: 0; } .spdp-heading, .spdp-activity-heading { align-items: stretch; flex-direction: column; } .spdp-actions { width: 100%; } .spdp-button { flex: 1; } .spdp-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spdp-filters { width: 100%; } .spdp-filters label { flex: 1; } .spdp-filters select { width: 100%; } }
