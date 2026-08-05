@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
 use Modules\SuperPdp\Exceptions\SuperPdpMappingException;
 use Modules\SuperPdp\Services\SuperPdpAccountGuard;
 use Modules\SuperPdp\Services\SuperPdpOutgoingPreparationService;
@@ -56,7 +57,7 @@ class PrepareOutgoingInvoiceJob implements ShouldBeUnique, ShouldQueue
         }
 
         $existing = $invoice->id
-            ? \Modules\SuperPdp\Entities\SuperPdpInvoiceSync::query()
+            ? SuperPdpInvoiceSync::query()
                 ->where('direction', 'out')
                 ->where('invoice_id', $invoice->id)
                 ->first()
@@ -87,7 +88,7 @@ class PrepareOutgoingInvoiceJob implements ShouldBeUnique, ShouldQueue
                 ],
             );
         } catch (Throwable $e) {
-            $sync = \Modules\SuperPdp\Entities\SuperPdpInvoiceSync::query()
+            $sync = SuperPdpInvoiceSync::query()
                 ->where('direction', 'out')
                 ->where('invoice_id', $invoice->id)
                 ->first();

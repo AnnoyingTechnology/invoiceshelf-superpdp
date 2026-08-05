@@ -4,6 +4,7 @@ use GuzzleHttp\Client as PreparationGuzzleClient;
 use GuzzleHttp\Handler\MockHandler as PreparationMockHandler;
 use GuzzleHttp\HandlerStack as PreparationHandlerStack;
 use GuzzleHttp\Psr7\Response as PreparationResponse;
+use Illuminate\Support\Facades\File;
 use Modules\SuperPdp\Services\InvoiceShelfInvoiceMapper;
 use Modules\SuperPdp\Services\SuperPdpArtifactStore;
 use Modules\SuperPdp\Services\SuperPdpClient;
@@ -57,7 +58,7 @@ return [
                 );
             } finally {
                 config(['superpdp.outgoing_artifact_path' => $previousDirectory]);
-                Illuminate\Support\Facades\File::deleteDirectory($directory);
+                File::deleteDirectory($directory);
             }
         });
     },

@@ -33,10 +33,10 @@ jobs:
 
     steps:
       - name: Check out module
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Check out InvoiceShelf
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: InvoiceShelf/InvoiceShelf
           ref: ${{ matrix.invoiceshelf }}
@@ -74,7 +74,7 @@ jobs:
 
     steps:
       - name: Check out module
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up PHP and Composer
         uses: shivammathur/setup-php@v2
@@ -100,7 +100,7 @@ jobs:
           test -z "$(unzip -Z1 dist/invoiceshelf-superpdp-0.1.0-dev.zip | awk '$0 !~ /^SuperPdp\// || /(^|\/)\.env$/ || /\.pdf$/ {print; exit}')"
 
       - name: Upload package
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: invoiceshelf-superpdp-dev
           path: |
