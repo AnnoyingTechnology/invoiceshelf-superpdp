@@ -2,7 +2,7 @@
 
 This runbook describes how an InvoiceShelf owner emits, receives, and verifies
 electronic invoices with the SUPER PDP module. It also records the limits of the
-current `v0.2.1` production preview so that a successful connection is not
+current `v0.2.2` production preview so that a successful connection is not
 mistaken for a complete invoice workflow.
 
 ## Current production posture
@@ -229,15 +229,16 @@ incoming ownership configuration have been reviewed.
 
 ## Known preview blockers
 
-The following `v0.2.1` gaps must be resolved before scheduled production
+The following `v0.2.2` gaps must be resolved before scheduled production
 processing is enabled:
 
 - outgoing selection has no onboarding cutoff and can select historical
   `SENT`, `VIEWED`, or `COMPLETED` invoices;
 - incoming polling has no initialized onboarding cursor and can discover
   historical incoming invoices;
-- the mapper does not yet support InvoiceShelf's normal invoice-level VAT model,
-  where VAT exists on the invoice but not on individual item rows;
+- a single invoice-level VAT rate is supported; ambiguous multiple
+  invoice-level VAT rates fail closed until InvoiceShelf can provide a reliable
+  per-line allocation;
 - customers without a valid SIREN/SIRET fail B2B mapping, as they should;
 - the native interface does not yet provide a per-invoice submission action,
   full lifecycle evidence view, incoming document download, or controlled

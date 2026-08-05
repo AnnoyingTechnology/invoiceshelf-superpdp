@@ -5,11 +5,21 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-08-05
+
 ### Added
 
 - add an operator HOWTO covering deliberate emission, incoming staging,
   Expense import, submission evidence, lifecycle polling, and the production
   preview's current blockers.
+
+### Fixed
+
+- map InvoiceShelf's normal single-rate invoice-level VAT onto EN16931 invoice
+  lines and VAT breakdowns without treating missing item-level taxes as zero
+  VAT;
+- reject ambiguous multiple invoice-level VAT rates instead of inventing a line
+  allocation.
 
 ## [0.2.1] - 2026-08-05
 
@@ -76,7 +86,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.0...v0.1.1

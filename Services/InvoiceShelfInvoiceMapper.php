@@ -6,6 +6,7 @@ use App\Models\Address;
 use App\Models\Currency;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
+use App\Models\Tax;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Modules\SuperPdp\Exceptions\SuperPdpMappingException;
@@ -50,7 +51,7 @@ class InvoiceShelfInvoiceMapper
             ],
             'vat_break_down' => $this->vatBreakdown($invoice, $currency),
             'lines' => $invoice->items->values()->map(
-                fn (InvoiceItem $item, int $index) => $this->line($item, $index, $currency)
+                fn (InvoiceItem $item, int $index) => $this->line($invoice, $item, $index, $currency)
             )->all(),
         ];
     }
@@ -92,6 +93,14 @@ class InvoiceShelfInvoiceMapper
 
         if (! $invoice->items instanceof Collection || $invoice->items->isEmpty()) {
             $this->addIssue($issues, 'invoice.lines', 'At least one invoice line is required.');
+        }
+
+        if ($this->usesInvoiceLevelVat($invoice) && $this->invoiceLevelVatRate($invoice) === null) {
+            $this->addIssue(
+                $issues,
+                'invoice.vat_break_down',
+                'Multiple invoice-level VAT rates cannot be assigned reliably to individual invoice lines.',
+            );
         }
 
         foreach ($invoice->items->values() as $index => $item) {
@@ -151,9 +160,9 @@ class InvoiceShelfInvoiceMapper
         ], fn ($value) => $value !== null);
     }
 
-    private function line(InvoiceItem $item, int $index, ?Currency $currency): array
+    private function line(Invoice $invoice, InvoiceItem $item, int $index, ?Currency $currency): array
     {
-        $rate = $this->lineVatRate($item);
+        $rate = $this->lineVatRate($item, $invoice);
         $vatCategory = $this->vatCategoryForRate($rate);
 
         return [
@@ -212,6 +221,17 @@ class InvoiceShelfInvoiceMapper
                 'category_code' => config('superpdp.zero_vat_category', 'Z'),
                 'taxable_amount' => (int) $invoice->sub_total,
                 'tax_amount' => 0,
+            ]]);
+        }
+
+        $invoiceLevelVatRate = $this->invoiceLevelVatRate($invoice);
+
+        if ($this->usesInvoiceLevelVat($invoice) && $invoiceLevelVatRate !== null) {
+            return collect([[
+                'rate' => $invoiceLevelVatRate,
+                'category_code' => $this->vatCategoryForRate($invoiceLevelVatRate),
+                'taxable_amount' => (int) $invoice->sub_total,
+                'tax_amount' => (int) $invoice->tax,
             ]]);
         }
 
@@ -282,13 +302,27 @@ class InvoiceShelfInvoiceMapper
 
     private function validateVatConsistency(array &$issues, Invoice $invoice): void
     {
-        $lineTaxTotal = (int) $invoice->items->sum('tax');
+        $invoiceLevelVatRate = $this->invoiceLevelVatRate($invoice);
 
-        if (! $this->sameMinorUnits($lineTaxTotal, (int) $invoice->tax)) {
-            $this->addIssue($issues, 'invoice.vat_break_down', 'Line VAT amount sum does not match invoice VAT total.', [
-                'line_tax_sum' => $lineTaxTotal,
-                'invoice_tax' => (int) $invoice->tax,
-            ]);
+        if ($this->usesInvoiceLevelVat($invoice) && $invoiceLevelVatRate !== null) {
+            $expectedTax = (int) round((int) $invoice->sub_total * $invoiceLevelVatRate / 100);
+
+            if (! $this->sameMinorUnits($expectedTax, (int) $invoice->tax)) {
+                $this->addIssue($issues, 'invoice.vat_break_down', 'Invoice-level VAT amount does not match the invoice subtotal and VAT rate.', [
+                    'expected_tax' => $expectedTax,
+                    'invoice_tax' => (int) $invoice->tax,
+                    'rate' => $invoiceLevelVatRate,
+                ]);
+            }
+        } else {
+            $lineTaxTotal = (int) $invoice->items->sum('tax');
+
+            if (! $this->sameMinorUnits($lineTaxTotal, (int) $invoice->tax)) {
+                $this->addIssue($issues, 'invoice.vat_break_down', 'Line VAT amount sum does not match invoice VAT total.', [
+                    'line_tax_sum' => $lineTaxTotal,
+                    'invoice_tax' => (int) $invoice->tax,
+                ]);
+            }
         }
 
         $breakdownTaxTotal = (int) $this->vatBreakdownMinorUnits($invoice)->sum('tax_amount');
@@ -311,13 +345,48 @@ class InvoiceShelfInvoiceMapper
         return (int) $item->total - (int) $item->tax;
     }
 
-    private function lineVatRate(InvoiceItem $item): float
+    private function lineVatRate(InvoiceItem $item, ?Invoice $invoice = null): float
     {
-        if (! $item->taxes instanceof Collection || $item->taxes->isEmpty()) {
-            return (float) ($item->tax ? $this->percentFromAmounts($this->lineNetAmount($item), (int) $item->tax) : 0);
+        if ($item->taxes instanceof Collection && $item->taxes->isNotEmpty()) {
+            return (float) $item->taxes->first()->percent;
         }
 
-        return (float) $item->taxes->first()->percent;
+        if ((int) $item->tax !== 0) {
+            return $this->percentFromAmounts($this->lineNetAmount($item), (int) $item->tax);
+        }
+
+        return $invoice ? (float) ($this->invoiceLevelVatRate($invoice) ?? 0) : 0;
+    }
+
+    private function usesInvoiceLevelVat(Invoice $invoice): bool
+    {
+        if (
+            (int) $invoice->tax === 0
+            || ! $invoice->taxes instanceof Collection
+            || $invoice->taxes->isEmpty()
+            || ! $invoice->items instanceof Collection
+            || $invoice->items->isEmpty()
+        ) {
+            return false;
+        }
+
+        return $invoice->items->every(fn (InvoiceItem $item): bool => (int) $item->tax === 0
+            && (! $item->taxes instanceof Collection || $item->taxes->isEmpty())
+        );
+    }
+
+    private function invoiceLevelVatRate(Invoice $invoice): ?float
+    {
+        if (! $this->usesInvoiceLevelVat($invoice)) {
+            return null;
+        }
+
+        $rates = $invoice->taxes
+            ->map(fn (Tax $tax): string => $this->decimal((float) $tax->percent))
+            ->unique()
+            ->values();
+
+        return $rates->count() === 1 ? (float) $rates->first() : null;
     }
 
     private function taxableAmountFromTax(int $taxAmount, float $rate): int

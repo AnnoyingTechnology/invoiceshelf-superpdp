@@ -148,6 +148,42 @@ return [
         assertSameValue('20', $payload['vat_break_down'][0]['vat_category_rate'], 'VAT rate should map without trailing zeroes.');
     },
 
+    'maps normal InvoiceShelf invoice-level VAT onto every invoice line' => function (): void {
+        $invoice = mapperFixture([
+            'item_tax' => 0,
+            'item_total' => 10000,
+            'line_tax_amount' => 0,
+        ]);
+        $invoice->items->first()->setRelation('taxes', new Collection);
+
+        $payload = (new InvoiceShelfInvoiceMapper)->mapToEn16931($invoice);
+
+        assertSameValue('100.00', $payload['lines'][0]['net_amount'], 'Invoice-level VAT must not be subtracted from the line net amount.');
+        assertSameValue('20', $payload['lines'][0]['vat_information']['invoiced_item_vat_rate'], 'Invoice-level VAT rate should be applied to the line.');
+        assertSameValue('100.00', $payload['vat_break_down'][0]['vat_category_taxable_amount'], 'Invoice subtotal should be the invoice-level taxable amount.');
+        assertSameValue('20.00', $payload['vat_break_down'][0]['vat_category_tax_amount'], 'Invoice VAT should map to the breakdown.');
+    },
+
+    'rejects ambiguous multiple invoice-level VAT rates' => function (): void {
+        $invoice = mapperFixture([
+            'item_tax' => 0,
+            'item_total' => 10000,
+            'line_tax_amount' => 0,
+            'invoice_tax' => 2100,
+            'total' => 12100,
+            'due_amount' => 12100,
+        ]);
+        $invoice->items->first()->setRelation('taxes', new Collection);
+        $invoice->setRelation('taxes', new Collection([
+            (new Tax)->forceFill(['name' => 'TVA 20%', 'amount' => 2000, 'percent' => 20]),
+            (new Tax)->forceFill(['name' => 'TVA 1%', 'amount' => 100, 'percent' => 1]),
+        ]));
+
+        $issues = (new InvoiceShelfInvoiceMapper)->validateForEn16931($invoice);
+
+        assertTrue(in_array('invoice.vat_break_down', issuePaths($issues), true), 'Ambiguous invoice-level rates should fail closed.');
+    },
+
     'normalizes a buyer SIRET to SIREN for French legal and electronic identifiers' => function (): void {
         $payload = (new InvoiceShelfInvoiceMapper)->mapToEn16931(mapperFixture([
             'customer_tax_id' => '987 654 321 00019',

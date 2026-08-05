@@ -14,7 +14,7 @@ credentials or stored invoice payloads.
 The interface displays connection/environment state, automation gates, queue
 health, incoming/outgoing totals, recent synchronization rows, and actionable
 failures. A Chromium smoke test has exercised the rendered route and its API on
-the development host. The PHP suite currently has 39 passing tests, including
+the development host. The PHP suite currently has 41 passing tests, including
 authorization, cross-company isolation, metadata redaction, and prevention of
 cross-company submission before an API call.
 
