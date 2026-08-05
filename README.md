@@ -8,7 +8,7 @@ state, scheduling, and migrations under `Modules/SuperPdp`; no InvoiceShelf core
 file is patched.
 
 The integration is implemented and exercised against the SUPER PDP sandbox,
-including a native InvoiceShelf operations screen. The exact `v0.2.0` artifact
+including a native InvoiceShelf operations screen. The exact `v0.2.1` artifact
 is installed for an authorized production pilot with every workflow and
 mutation gate disabled; no production invoice has been transmitted. It remains
 a preview while that staged pilot is reviewed. Source and preview releases are

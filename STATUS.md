@@ -24,12 +24,12 @@ includes the native operations screen.
 
 ## Production pilot
 
-Stage 1 of the authorized production pilot was completed on 2026-08-05 using
-the exact `v0.2.0` release artifact. The module is enabled in InvoiceShelf, its
-additive migrations are applied, and the configured client reaches a verified
-production SUPER PDP company. The owner-only dashboard returns the configured
-InvoiceShelf company with no credential or metadata fields. There are no sync
-rows or failures.
+Stage 1 of the authorized production pilot was completed on 2026-08-05. The
+exact `v0.2.1` release artifact is installed. The module is enabled in
+InvoiceShelf, its additive migrations are applied, and the configured client
+reaches a verified production SUPER PDP company. The owner-only dashboard
+returns the configured InvoiceShelf company with no credential or metadata
+fields. There are no sync rows or failures.
 
 `SUPERPDP_ENABLED`, automation, automatic submission, incoming Expense import,
 and production automation permission all remain false. No production invoice
@@ -40,7 +40,9 @@ to the browser.
 The owner completed the visual review of **Settings → SUPER PDP** in the normal
 InvoiceShelf session on 2026-08-05. The screen reported a verified production
 connection, matched company scope, disabled automation gates, and no exchange
-activity. Enabling polling or preparation remains the next explicit owner
+activity. Version `v0.2.1` was then deployed to replace the misleading module
+status wording with explicit processing state and an explanatory paused-state
+message. Enabling polling or preparation remains the next explicit owner
 decision; submission and Expense import must remain disabled.
 
 Deployment should proceed in stages:
