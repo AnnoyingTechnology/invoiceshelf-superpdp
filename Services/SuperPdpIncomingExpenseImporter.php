@@ -16,9 +16,13 @@ class SuperPdpIncomingExpenseImporter
 {
     public function __construct(private readonly SuperPdpSyncRepository $syncRepository) {}
 
-    public function import(SuperPdpInvoiceSync $sync): SuperPdpInvoiceSync
-    {
-        return DB::transaction(function () use ($sync): SuperPdpInvoiceSync {
+    public function import(
+        SuperPdpInvoiceSync $sync,
+        ?int $companyId = null,
+        ?int $categoryId = null,
+        ?int $creatorId = null,
+    ): SuperPdpInvoiceSync {
+        return DB::transaction(function () use ($sync, $companyId, $categoryId, $creatorId): SuperPdpInvoiceSync {
             $sync = SuperPdpInvoiceSync::query()->lockForUpdate()->findOrFail($sync->id);
 
             if ($sync->expense_id) {
@@ -33,7 +37,11 @@ class SuperPdpIncomingExpenseImporter
                 throw new SuperPdpImportBlockedException('Incoming invoice must be staged before it can be imported.');
             }
 
-            [$company, $category, $creator] = $this->importOwners();
+            [$company, $category, $creator] = $this->importOwners($companyId, $categoryId, $creatorId);
+
+            if ($sync->company_id && (int) $sync->company_id !== (int) $company->id) {
+                throw new SuperPdpImportBlockedException('Incoming invoice does not belong to the selected InvoiceShelf company.');
+            }
             $summary = $sync->metadata['incoming']['summary'] ?? [];
             $currency = Currency::query()->where('code', $summary['currency_code'] ?? '')->first();
 
@@ -86,11 +94,11 @@ class SuperPdpIncomingExpenseImporter
         }, 3);
     }
 
-    private function importOwners(): array
+    private function importOwners(?int $companyId, ?int $categoryId, ?int $creatorId): array
     {
-        $companyId = (int) config('superpdp.incoming_company_id');
-        $categoryId = (int) config('superpdp.incoming_expense_category_id');
-        $creatorId = (int) config('superpdp.incoming_creator_id');
+        $companyId = (int) ($companyId ?: config('superpdp.incoming_company_id'));
+        $categoryId = (int) ($categoryId ?: config('superpdp.incoming_expense_category_id'));
+        $creatorId = (int) ($creatorId ?: config('superpdp.incoming_creator_id'));
 
         if ($companyId <= 0 || $categoryId <= 0 || $creatorId <= 0) {
             throw new SuperPdpImportBlockedException('Automatic import requires company, expense category, and creator ids.');

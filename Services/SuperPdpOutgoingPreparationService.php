@@ -16,7 +16,7 @@ class SuperPdpOutgoingPreparationService
         private readonly SuperPdpValidationService $validationService,
     ) {}
 
-    public function prepare(Invoice $invoice, string $format): SuperPdpInvoiceSync
+    public function prepare(Invoice $invoice, string $format, string $source = 'automation'): SuperPdpInvoiceSync
     {
         $this->assertConfiguredCompany($invoice);
 
@@ -27,12 +27,13 @@ class SuperPdpOutgoingPreparationService
         $payload = $this->mapper->mapToEn16931($invoice);
         $encoded = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $payloadHash = hash('sha256', $encoded);
+        $jsonContents = $encoded.PHP_EOL;
         $directory = (string) config('superpdp.outgoing_artifact_path');
         $number = $this->artifactStore->safeSegment((string) $invoice->invoice_number, 'unnumbered');
         $jsonPath = $this->artifactStore->write(
             $directory,
             sprintf('invoice-%d-%s-%s.json', $invoice->id, $number, substr($payloadHash, 0, 12)),
-            $encoded.PHP_EOL,
+            $jsonContents,
         );
 
         $sync = $this->syncRepository->recordPreparedOutgoingInvoice(
@@ -41,9 +42,10 @@ class SuperPdpOutgoingPreparationService
             processingRule: config('superpdp.default_processing_rule'),
             payloadHash: $payloadHash,
             metadata: [
-                'source' => 'automation',
+                'source' => $source,
                 'invoice_number' => $invoice->invoice_number,
                 'json_path' => $jsonPath,
+                'json_artifact_hash' => hash('sha256', $jsonContents),
             ],
         );
 

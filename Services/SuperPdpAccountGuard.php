@@ -27,6 +27,13 @@ class SuperPdpAccountGuard
             throw new RuntimeException('Refusing to run against non-sandbox SUPER PDP company without explicit production approval.');
         }
 
+        $expectedNumber = preg_replace('/\D+/', '', (string) config('superpdp.company_number'));
+        $remoteNumber = preg_replace('/\D+/', '', (string) ($company['number'] ?? ''));
+
+        if ($expectedNumber !== '' && $remoteNumber !== '' && ! hash_equals($expectedNumber, $remoteNumber)) {
+            throw new RuntimeException('Configured SUPER PDP company number does not match the authenticated remote company.');
+        }
+
         return $company;
     }
 }

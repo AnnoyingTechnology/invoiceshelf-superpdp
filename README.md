@@ -8,11 +8,11 @@ state, scheduling, and migrations under `Modules/SuperPdp`; no InvoiceShelf core
 file is patched.
 
 The integration is implemented and exercised against the SUPER PDP sandbox,
-including a native InvoiceShelf operations screen. The exact `v0.2.2` artifact
-is installed for an authorized production pilot with every workflow and
-mutation gate disabled; no production invoice has been transmitted. It remains
-a preview while that staged pilot is reviewed. Source and preview releases are
-published at
+including a native InvoiceShelf operations screen. Version `v0.3.0` adds the
+complete manual send/receive workflow while leaving scheduled
+processing and every automatic mutation independently disabled. No production
+invoice has been submitted by this implementation. Source and preview releases
+are published at
 [AnnoyingTechnology/invoiceshelf-superpdp](https://github.com/AnnoyingTechnology/invoiceshelf-superpdp).
 
 Use [`HOWTO.md`](HOWTO.md) for the emission, reception, and submission-evidence
@@ -33,9 +33,12 @@ workflow. Current readiness and production gates are tracked in
 - optionally imports a staged incoming invoice as one InvoiceShelf Expense;
 - runs manually, inline for diagnostics, or through Laravel's scheduler and
   queue;
-- exposes a redacted operational status command and authenticated API endpoint.
-- adds an owner-only SUPER PDP screen to InvoiceShelf Settings for connection,
-  automation, queue, incoming/outgoing state, and failure visibility.
+- exposes redacted operational status commands and owner-authenticated API
+  endpoints;
+- adds an owner-only SUPER PDP screen to InvoiceShelf Settings for local invoice
+  checks, preparation/validation, artifact review, explicitly confirmed
+  submission, lifecycle evidence, incoming discovery/receipt/download, and
+  controlled Expense import.
 
 ## Compatibility
 
@@ -116,8 +119,8 @@ should use the `SUPERPDP_*` names.
 The default `0225` electronic-address scheme carries a French SIREN. A 14-digit
 SIRET is normalized to its first nine digits; malformed values fail closed.
 `SUPERPDP_INVOICESHELF_COMPANY_ID` binds synchronization rows and the native
-operations screen to one InvoiceShelf company. It must be set before polling or
-automation is enabled.
+operations screen to one InvoiceShelf company. It must be set before any remote
+manual operation, polling, or automation is enabled.
 
 After changing the environment:
 
@@ -142,12 +145,22 @@ company.
 
 The screen displays redacted credential presence, endpoint and remote
 environment checks, all automation gates, queue health, direction/status totals,
-recent synchronization rows, and truncated failure messages. Provider payloads,
-stored invoice metadata, client IDs, secrets, and access tokens are never sent
-to the browser.
+recent synchronization rows, and truncated failure messages. It also provides
+the normal manual operating path:
 
-Configuration and submission remain server-controlled. The interface does not
-write `.env`, toggle production gates, or provide a one-click submission action.
+1. select an eligible InvoiceShelf invoice and run a local-only EN16931 check;
+2. explicitly transmit it for conversion and validation, then download/review
+   the generated EN16931 and CII/UBL/Factur-X artifacts;
+3. type the exact invoice number before the separately enabled **Send** action;
+4. inspect the returned remote ID, submission time, and lifecycle events;
+5. discover the newest incoming invoices without moving the scheduler cursor,
+   receive selected documents, download them, and deliberately import one as an
+   Expense with a chosen category and owner.
+
+Provider payloads, storage paths, client IDs, secrets, and access tokens are not
+sent to the browser. Artifact downloads are selected-company scoped, confined to
+the configured private storage roots, and hash-checked immediately before being
+served. The interface never writes `.env` or toggles automation settings.
 
 ### Authentication model
 
@@ -157,11 +170,16 @@ installation. Authorization Code OAuth is required for a publisher-controlled
 client that onboards other users or companies. That multi-tenant onboarding
 flow is not implemented; do not share one client secret across module installs.
 
-## Queue and scheduler
+## Optional queue and scheduler
 
-When enabled, the module registers `superpdp:run` every five minutes with
-Laravel's scheduler. Use the existing InvoiceShelf scheduler and queue worker;
-the configured queue defaults to `default`.
+The manual interface does not require scheduled SUPER PDP processing. It works
+with `SUPERPDP_AUTOMATION_ENABLED=false`, `SUPERPDP_AUTO_SUBMIT=false`, and
+`SUPERPDP_INCOMING_AUTO_IMPORT=false`.
+
+When automation is deliberately enabled, the module registers `superpdp:run`
+every five minutes with Laravel's existing scheduler. Use the existing
+InvoiceShelf scheduler and queue worker; the configured queue defaults to
+`default`.
 
 ```bash
 php artisan queue:work --queue=default --tries=3
@@ -253,12 +271,14 @@ vendor/bin/pint --test Modules/SuperPdp
 composer validate Modules/SuperPdp/composer.json --no-check-publish
 ```
 
-The 39-test suite covers mapping and identifier compliance, conversion and validation,
+The 49-test suite covers mapping and identifier compliance, conversion and validation,
 artifact integrity, submission idempotency, retry state, incoming pagination,
-clean-PDF rejection, Expense ownership and idempotency, queue dispatch,
-production gates, event ordering, native-dashboard authorization, company
-isolation, provider-metadata isolation, and credential redaction. The browser
-smoke test in `Tests/ui-smoke.mjs` also exercises the rendered route in Chromium.
+clean-PDF rejection, explicit Expense ownership and idempotency, queue dispatch,
+production gates, event ordering, manual read-only discovery, selected receive,
+typed submission confirmation, owner authorization, company isolation,
+provider-metadata isolation, and credential redaction. The browser smoke test in
+`Tests/ui-smoke.mjs` also exercises both native APIs and the rendered controls in
+Chromium.
 
 The customer PDF supplied for local evaluation is not part of the repository or
 test fixtures. It begins with an HTTP response envelope before the PDF marker;
@@ -269,8 +289,8 @@ customer data.
 
 - InvoiceShelf 3.x requires a dedicated port and marketplace manifest.
 - The module polls; it does not expose a SUPER PDP webhook receiver.
-- The native interface is operational/read-only; server environment changes and
-  invoice submission remain deliberate operator actions.
+- Server environment changes remain outside the interface. Invoice submission
+  and Expense import are deliberate, separately confirmed operator actions.
 - Automatic Expense creation is intentionally opt-in and records the gross
   amount with the original invoice attached; richer tax-ledger posting is left
   to an explicit accounting design.

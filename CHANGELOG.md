@@ -5,6 +5,36 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-08-05
+
+### Added
+
+- add the native manual outgoing workflow: local check, provider preparation
+  and validation, integrity-checked artifact review, typed submission
+  confirmation, and lifecycle evidence refresh;
+- add latest-first incoming discovery, selected receive/staging, authenticated
+  document downloads, and controlled Expense import with a chosen category and
+  owner;
+- add owner/company authorization, no-write discovery, idempotency, artifact
+  containment, and native-manual-workspace integration coverage.
+
+### Changed
+
+- make manual operations independent of the scheduler and automatic submission
+  or import flags;
+- rewrite the operating HOWTO around the native manual interface, with the CLI
+  retained only as a fallback;
+- make repeated successful submission a safe no-op and allow explicit import
+  ownership without requiring automatic-import environment IDs.
+
+### Security
+
+- keep provider credentials, raw metadata, and server paths out of browser
+  responses;
+- require the selected InvoiceShelf company owner for every operation, exact
+  invoice-number confirmation for submission, and hash/storage-root checks for
+  every artifact download.
+
 ## [0.2.2] - 2026-08-05
 
 ### Added
@@ -86,7 +116,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.1.1...v0.2.0

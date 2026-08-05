@@ -18,8 +18,9 @@ Start with an InvoiceShelf 2.x release channel. A practical sequence is:
 1. `0.1.x`: backend-focused sandbox preview.
 2. `0.2.x`: native InvoiceShelf operations-screen preview with owner-only,
    selected-company observability.
-3. `0.9.x`: release candidate after documented upgrade/rollback testing.
-4. `1.0.0`: after an authorized production pilot and operator runbook review.
+3. `0.3.x`: complete manual check/prepare/review/send/receive/import workflow.
+4. `0.9.x`: release candidate after documented upgrade/rollback testing.
+5. `1.0.0`: after an authorized production pilot and operator runbook review.
 
 Do not advertise InvoiceShelf 3.x support from the same artifact yet.
 
@@ -29,7 +30,7 @@ Do not advertise InvoiceShelf 3.x support from the same artifact yet.
 - Composer package: `annoyingtechnology/invoiceshelf-superpdp`.
 - License: AGPL-3.0-only, aligned with the host license file and the emerging
   InvoiceShelf 3.x marketplace contract.
-- Current support posture: public native-UI sandbox preview (`v0.2.2`
+- Current support posture: public native manual-operations preview (`v0.3.0`
   pre-release).
 - Authentication: every self-hosted installation brings its own SUPER PDP API
   client; no publisher credential is shared.
@@ -63,7 +64,7 @@ its root into `Modules/`, which is why the release asset must contain
 The code has been runtime-tested on InvoiceShelf 2.1.1. The exact locally built
 release ZIP was also installed into disposable, clean InvoiceShelf 2.1.1 and
 2.4.2 checkouts: all application and module migrations completed, command
-discovery worked, and all 39 module tests passed. That clean-host exercise runs
+discovery worked, and the module test suite passed. That clean-host exercise runs
 in release CI so compatibility cannot drift.
 
 ### InvoiceShelf 3.x

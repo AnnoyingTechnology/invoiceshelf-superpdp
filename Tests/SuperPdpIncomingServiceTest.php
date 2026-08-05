@@ -179,7 +179,7 @@ return [
         });
     },
 
-    'opt-in incoming import creates one expense and preserves the staged receipt' => function (): void {
+    'explicit incoming import creates one expense with selected ownership and preserves the staged receipt' => function (): void {
         withRolledBackDatabase(function (): void {
             $mediaRoot = sys_get_temp_dir().'/superpdp-media-'.bin2hex(random_bytes(6));
             $pdfPath = sys_get_temp_dir().'/superpdp-import-'.bin2hex(random_bytes(6)).'.pdf';
@@ -208,15 +208,16 @@ return [
                 $category = ExpenseCategory::query()->create(['name' => 'Supplier invoices', 'company_id' => $company->id]);
                 CompanySetting::query()->create(['company_id' => $company->id, 'option' => 'currency', 'value' => (string) $currency->id]);
                 config([
-                    'superpdp.incoming_company_id' => $company->id,
-                    'superpdp.incoming_expense_category_id' => $category->id,
-                    'superpdp.incoming_creator_id' => $creator->id,
+                    'superpdp.incoming_company_id' => null,
+                    'superpdp.incoming_expense_category_id' => null,
+                    'superpdp.incoming_creator_id' => null,
                     'filesystems.disks.superpdp_test_media' => ['driver' => 'local', 'root' => $mediaRoot],
                     'media-library.disk_name' => 'superpdp_test_media',
                     'media-library.queue_conversions_by_default' => false,
                 ]);
 
                 $sync = SuperPdpInvoiceSync::query()->create([
+                    'company_id' => $company->id,
                     'direction' => 'in',
                     'superpdp_invoice_id' => 930005,
                     'external_id' => 'spdp-in-930005',
@@ -233,8 +234,8 @@ return [
                 ]);
                 $importer = new SuperPdpIncomingExpenseImporter(new SuperPdpSyncRepository);
 
-                $imported = $importer->import($sync);
-                $importedAgain = $importer->import($imported);
+                $imported = $importer->import($sync, $company->id, $category->id, $creator->id);
+                $importedAgain = $importer->import($imported, $company->id, $category->id, $creator->id);
                 $expense = Expense::query()->findOrFail($imported->expense_id);
 
                 assertSameValue('imported', $imported->status, 'Successful import should set local imported status.');

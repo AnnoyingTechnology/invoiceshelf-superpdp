@@ -97,7 +97,9 @@ jobs:
           node --check Resources/dist/superpdp.js
           test -s Resources/dist/superpdp.css
           ! grep -RInE 'Module (enabled|disabled)' Resources/scripts Resources/dist
-          grep -RInF 'Processing paused' Resources/scripts Resources/dist
+          grep -RInF 'Manual operations paused' Resources/scripts Resources/dist
+          grep -RInF 'Check for incoming' Resources/scripts Resources/dist
+          grep -RInF 'Prepare & validate' Resources/scripts Resources/dist
 
       - name: Validate package metadata
         run: composer validate composer.json --no-check-publish

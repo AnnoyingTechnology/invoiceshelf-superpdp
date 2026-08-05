@@ -161,6 +161,32 @@ return [
         }
     },
 
+    'keeps successful submission evidence when the initial lifecycle poll fails' => function (): void {
+        $path = submissionTestArtifact('<?xml version="1.0"?><Invoice/>');
+
+        try {
+            submissionTestWithRolledBackDatabase(function () use ($path): void {
+                $sync = submissionTestReadySync($path, 'cii');
+                $history = [];
+                $client = submissionTestClient([
+                    new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                        'id' => 987654322,
+                        'events' => [['status_code' => 'api:uploaded']],
+                    ], JSON_THROW_ON_ERROR)),
+                    new Response(503, ['Content-Type' => 'application/json'], '{"message":"temporary lifecycle outage"}'),
+                ], $history);
+
+                $submitted = (new SuperPdpOutgoingSubmissionService(new SuperPdpSyncRepository))->submit($sync, $client);
+
+                assertSameValue('submitted', $submitted->status, 'Recoverable event polling failure must not erase successful submission.');
+                assertSameValue(987654322, (int) $submitted->superpdp_invoice_id, 'Remote submission id must remain durable.');
+                assertSameValue(2, count($history), 'Submission should attempt one initial lifecycle poll.');
+            });
+        } finally {
+            @unlink($path);
+        }
+    },
+
     'refuses to submit a sync row from another InvoiceShelf company' => function (): void {
         $path = submissionTestArtifact('<?xml version="1.0"?><Invoice/>');
         $previousCompanyId = config('superpdp.invoiceshelf_company_id');

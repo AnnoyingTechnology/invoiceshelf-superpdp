@@ -13,7 +13,7 @@ class SuperPdpIncomingInvoiceService
         private readonly SuperPdpArtifactStore $artifactStore,
     ) {}
 
-    public function stage(SuperPdpInvoiceSync $sync): SuperPdpInvoiceSync
+    public function stage(SuperPdpInvoiceSync $sync, ?array $knownEnvelope = null): SuperPdpInvoiceSync
     {
         if ($sync->direction !== 'in' || ! $sync->superpdp_invoice_id) {
             throw new RuntimeException('Only an incoming SUPER PDP sync row can be staged.');
@@ -25,7 +25,7 @@ class SuperPdpIncomingInvoiceService
 
         $sync = $this->syncRepository->markProcessingStarted($sync);
         $invoiceId = (int) $sync->superpdp_invoice_id;
-        $envelope = $this->client->getInvoice($invoiceId, 'en16931');
+        $envelope = $knownEnvelope ?? $this->client->getInvoice($invoiceId, 'en16931');
         $invoice = $envelope['en_invoice'] ?? $envelope;
 
         if (! is_array($invoice) || $invoice === []) {

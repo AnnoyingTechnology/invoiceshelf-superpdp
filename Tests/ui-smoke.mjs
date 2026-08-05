@@ -28,10 +28,14 @@ try {
   await page.setViewport({ width: 1440, height: 1000 })
   const pageErrors = []
   const dashboardResponses = []
+  const manualResponses = []
   page.on('pageerror', (error) => pageErrors.push(error.message))
   page.on('response', (response) => {
     if (response.url().includes('/api/v1/superpdp/dashboard')) {
       dashboardResponses.push(response)
+    }
+    if (response.url().includes('/api/v1/superpdp/manual')) {
+      manualResponses.push(response)
     }
   })
 
@@ -61,13 +65,27 @@ try {
 
   await page.waitForFunction(() => document.querySelector('.spdp-loading') === null)
   const apiResponse = dashboardResponses.at(-1)
+  const manualResponse = manualResponses.at(-1)
 
   if (!apiResponse) {
     throw new Error(`SUPER PDP dashboard API was not requested. Page errors: ${pageErrors.join('; ') || 'none'}`)
   }
 
+  if (!manualResponse) {
+    throw new Error(`SUPER PDP manual workspace API was not requested. Page errors: ${pageErrors.join('; ') || 'none'}`)
+  }
+
   const content = await page.$eval('.spdp-page', (element) => element.textContent)
-  const requiredText = ['SUPER PDP', 'Connection', 'Processing controls', 'Recent exchange activity']
+  const requiredText = [
+    'SUPER PDP',
+    'Connection',
+    'Processing controls',
+    'Send an InvoiceShelf invoice',
+    'Receive supplier invoices',
+    'Check for incoming',
+    'Received invoice inbox',
+    'Recent exchange activity',
+  ]
 
   for (const text of requiredText) {
     if (!content.includes(text)) {
@@ -77,6 +95,10 @@ try {
 
   if (apiResponse.status() !== 200) {
     throw new Error(`SUPER PDP dashboard API returned HTTP ${apiResponse.status()}.`)
+  }
+
+  if (manualResponse.status() !== 200) {
+    throw new Error(`SUPER PDP manual workspace API returned HTTP ${manualResponse.status()}.`)
   }
 
   if (pageErrors.length > 0) {
@@ -90,6 +112,7 @@ try {
   process.stdout.write(`${JSON.stringify({
     route: new URL(page.url()).pathname,
     dashboard_status: apiResponse.status(),
+    manual_status: manualResponse.status(),
     rendered: true,
     screenshot: screenshotPath || null,
   })}\n`)

@@ -1,265 +1,222 @@
 # SUPER PDP operating HOWTO
 
-This runbook describes how an InvoiceShelf owner emits, receives, and verifies
-electronic invoices with the SUPER PDP module. It also records the limits of the
-current `v0.2.2` production preview so that a successful connection is not
-mistaken for a complete invoice workflow.
+This runbook is the normal owner workflow for manually sending, receiving, and
+verifying French electronic invoices from InvoiceShelf. The Laravel scheduler
+is optional; it can remain disabled.
 
-## Current production posture
+## Recommended production posture
 
-Keep processing paused until the blockers in [Known preview blockers](#known-preview-blockers)
-are resolved. A green connection check proves that the configured credentials
-reach a verified SUPER PDP company. It does not poll, prepare, submit, download,
-or import an invoice.
-
-The native screen is available to the selected company's owner under
-**Settings → SUPER PDP**. It is the primary place to inspect connection state,
-processing controls, queue health, totals, failures, and recent exchanges.
-
-## Prerequisites
-
-Before emitting or receiving an invoice:
-
-1. Confirm **Production connected**, **verified**, and **Selected company scope:
-   Matched** in **Settings → SUPER PDP**.
-2. Keep credentials only in the server `.env`. Never enter them into the browser
-   or commit them.
-3. Confirm the InvoiceShelf company is bound through
-   `SUPERPDP_INVOICESHELF_COMPANY_ID` and has a valid SIREN, VAT identifier when
-   VAT applies, and complete postal address.
-4. For every B2B customer, populate InvoiceShelf's `tax_id` with a valid
-   nine-digit SIREN or fourteen-digit SIRET and maintain a complete billing or
-   shipping address.
-5. Confirm the recipient has activated a receiving PA/PDP before emission.
-6. Confirm the seller is designated for reception in the electronic-invoicing
-   directory before expecting incoming invoices. SUPER PDP's production
-   guidance describes both conditions:
-   <https://www.superpdp.tech/actualites/2026-05-04-super-pdp-ouvre-son-service-en-production/>.
-7. Ensure Laravel's scheduler is already running. If the queue connection is
-   asynchronous, ensure a worker consumes the configured SUPER PDP queue.
-
-## Emit one invoice deliberately
-
-### 1. Create and preflight the InvoiceShelf invoice
-
-Create the invoice normally in InvoiceShelf and move it to `SENT`. The automated
-selector also considers `VIEWED` and `COMPLETED` invoices.
-
-Before any provider call or database write, validate one invoice locally:
-
-```bash
-php artisan superpdp:prepare-outgoing \
-  --invoice-id=<INVOICE_ID> \
-  --output-json \
-  --fail-on-invalid
-```
-
-Do not proceed while the invoice appears under `invalid` or `failed`. Fix the
-InvoiceShelf data or the mapper defect responsible for each reported issue.
-
-### 2. Convert and validate without submitting
-
-This command sends invoice data to SUPER PDP for conversion and validation,
-writes the resulting artifact, and records a synchronization row. It does not
-submit the invoice to its recipient:
-
-```bash
-php artisan superpdp:prepare-outgoing \
-  --invoice-id=<INVOICE_ID> \
-  --record \
-  --convert=cii \
-  --validate-converted \
-  --allow-api \
-  --allow-production \
-  --output-json
-```
-
-The expected local state is `ready_to_submit`. This means the artifact was
-converted and validation passed; it does not mean the invoice was sent.
-
-### 3. Verify the exact submission candidate
-
-Run the local submission checks without calling SUPER PDP:
-
-```bash
-php artisan superpdp:submit-outgoing \
-  --invoice-id=<INVOICE_ID> \
-  --dry-run \
-  --output-json
-```
-
-Review the InvoiceShelf invoice ID, stable external ID, format, artifact path,
-and SHA-256 hash. Resolve every reported failure before submission.
-
-### 4. Submit only with explicit approval
-
-Submission is an external accounting action. Once the exact candidate has been
-reviewed, submit it deliberately:
-
-```bash
-php artisan superpdp:submit-outgoing \
-  --invoice-id=<INVOICE_ID> \
-  --allow-api \
-  --allow-production \
-  --output-json
-```
-
-Do not add `--skip-events` during normal operation: the initial lifecycle poll
-provides the first remote status immediately after submission.
-
-## Know whether an invoice was submitted
-
-The local and remote states answer different questions:
-
-| Evidence | Meaning |
-| --- | --- |
-| `prepared` or `converted` | Work is incomplete; the invoice was not submitted. |
-| `ready_to_submit` | Conversion and validation passed; the invoice was not submitted. |
-| `submitted` plus a remote invoice ID | SUPER PDP accepted the create-invoice API call and returned a durable identifier. |
-| `submitted_at` | Local timestamp at which that successful response was recorded. |
-| Remote state | Latest lifecycle status reported by SUPER PDP; use it to distinguish API acceptance from later routing, delivery, acceptance, or rejection. |
-| `submission_failed` | No successful submission was recorded; inspect the failure before retrying. |
-
-Refresh **Settings → SUPER PDP** after submission. The row must show local state
-`Submitted` and a `Remote #…` identifier. Continue polling lifecycle events:
-
-```bash
-php artisan superpdp:poll-events \
-  --direction=out \
-  --allow-production
-```
-
-The module persists event IDs and status codes idempotently. A local
-`submitted` state proves SUPER PDP accepted the API submission; it is not by
-itself proof that the recipient accepted the invoice. SUPER PDP describes
-lifecycle-message support here: <https://www.superpdp.tech/fonctionnalites/>.
-
-## Receive invoices
-
-### 1. Discover without persisting
-
-Once directory registration has been confirmed, make the first provider query
-as a dry run:
-
-```bash
-php artisan superpdp:poll-incoming \
-  --dry-run \
-  --limit=20 \
-  --allow-production
-```
-
-This lists remote incoming IDs but does not create synchronization rows or move
-the incoming cursor.
-
-### 2. Record incoming metadata
-
-After reviewing the intended starting point, record a controlled page:
-
-```bash
-php artisan superpdp:poll-incoming \
-  --limit=20 \
-  --allow-production
-```
-
-Recorded invoices appear in the native screen with direction `Incoming` and
-local state `received`.
-
-### 3. Stage the documents
-
-Download and validate the EN16931 representation and Factur-X PDF without
-creating an InvoiceShelf accounting record:
-
-```bash
-php artisan superpdp:process-incoming \
-  --sync-id=<SYNC_ID> \
-  --allow-api \
-  --allow-production
-```
-
-The expected local state is `incoming_staged`. Artifacts are stored under the
-configured private incoming-artifact directory.
-
-### 4. Optionally import an InvoiceShelf Expense
-
-Expense import is a separate accounting mutation. Configure and verify all of
-these IDs first:
-
-```env
-SUPERPDP_INCOMING_COMPANY_ID=
-SUPERPDP_INCOMING_EXPENSE_CATEGORY_ID=
-SUPERPDP_INCOMING_CREATOR_ID=
-SUPERPDP_INCOMING_AUTO_IMPORT=false
-```
-
-Then import one reviewed synchronization row explicitly:
-
-```bash
-php artisan superpdp:process-incoming \
-  --sync-id=<SYNC_ID> \
-  --allow-api \
-  --allow-production \
-  --import-expense
-```
-
-The expected state is `imported` with an InvoiceShelf Expense ID. The importer
-checks that the company, category, creator, and currency belong together and
-fails closed when ownership is ambiguous.
-
-## Automated operation
-
-The intended steady-state cycle discovers eligible outgoing invoices, prepares
-and validates them, optionally submits ready artifacts, polls incoming invoices,
-stages incoming documents, and refreshes lifecycle events. It is registered
-with Laravel's scheduler every five minutes only when processing and scheduled
-processing are enabled.
-
-Relevant gates are:
+Enable manual processing while leaving every automatic action off:
 
 ```env
 SUPERPDP_ENABLED=true
-SUPERPDP_AUTOMATION_ENABLED=true
-SUPERPDP_ALLOW_PRODUCTION_AUTOMATION=true
+SUPERPDP_AUTOMATION_ENABLED=false
 SUPERPDP_AUTO_SUBMIT=false
 SUPERPDP_INCOMING_AUTO_IMPORT=false
+SUPERPDP_ALLOW_PRODUCTION_AUTOMATION=false
 ```
 
-Do not enable these production settings yet. In particular, keep automatic
-submission and automatic Expense import false until the prepared artifacts and
-incoming ownership configuration have been reviewed.
+After changing server variables, clear InvoiceShelf's cached configuration and
+restart PHP-FPM using the host's normal deployment process. **Settings → SUPER
+PDP** should show **Manual operations ready**, a matched company scope, and the
+expected production or sandbox connection.
 
-## Known preview blockers
+These settings allow an authenticated company owner to use the explicit
+buttons. They do not register a SUPER PDP schedule, submit invoices in the
+background, or create Expenses automatically.
 
-The following `v0.2.2` gaps must be resolved before scheduled production
-processing is enabled:
+## Prerequisites
 
-- outgoing selection has no onboarding cutoff and can select historical
-  `SENT`, `VIEWED`, or `COMPLETED` invoices;
-- incoming polling has no initialized onboarding cursor and can discover
-  historical incoming invoices;
-- a single invoice-level VAT rate is supported; ambiguous multiple
-  invoice-level VAT rates fail closed until InvoiceShelf can provide a reliable
-  per-line allocation;
-- customers without a valid SIREN/SIRET fail B2B mapping, as they should;
-- the native interface does not yet provide a per-invoice submission action,
-  full lifecycle evidence view, incoming document download, or controlled
-  Expense-import action.
+Before sending or receiving:
 
-Until these are fixed, use only deliberate single-invoice commands after review
-and leave scheduled production processing paused.
+1. Sign in to InvoiceShelf as the selected company's owner and open **Settings
+   → SUPER PDP**.
+2. Click **Check connection** and confirm the expected environment, remote
+   company, and `verified` state.
+3. Confirm **Selected company scope: Matched**. The module intentionally binds
+   one configured SUPER PDP account to one InvoiceShelf company.
+4. Keep credentials only in the server `.env`; the browser never needs or
+   receives them.
+5. Maintain the seller's valid SIREN, VAT identifier when applicable, and full
+   postal address in InvoiceShelf/module configuration.
+6. For B2B customers, populate `tax_id` with a valid nine-digit SIREN or
+   fourteen-digit SIRET and maintain a full billing or shipping address.
+7. Confirm the recipient is reachable through the French electronic-invoicing
+   directory before sending, and confirm the seller is designated for reception
+   before expecting supplier invoices.
+
+## Send one invoice manually
+
+### 1. Select and check the InvoiceShelf invoice
+
+Create the invoice normally and put it in `SENT`, `VIEWED`, or `COMPLETED` state.
+It then appears under **Send an InvoiceShelf invoice**.
+
+Click **Check invoice**. This check is local-only: it does not call SUPER PDP,
+write an artifact, create a synchronization row, or submit anything. Fix every
+reported item in InvoiceShelf before continuing. Typical failures are a missing
+buyer SIREN/SIRET, incomplete address, inconsistent totals, or an invoice-level
+VAT allocation that cannot be mapped reliably.
+
+### 2. Prepare and validate
+
+Choose CII XML, UBL XML, or Factur-X PDF, then click **Prepare & validate** and
+confirm the prompt.
+
+This explicit action:
+
+- maps the current InvoiceShelf invoice to EN16931 JSON;
+- stores the EN16931 artifact privately;
+- sends the data to SUPER PDP for conversion and validation;
+- stores and hashes the converted artifact;
+- creates or updates the company-scoped synchronization record.
+
+It does **not** submit the invoice. A successful result is
+`ready_to_submit`. A validation failure is not sendable.
+
+### 3. Review the artifact and evidence
+
+Open **Evidence**. Confirm:
+
+- validation passed;
+- the invoice number and counterparty are correct;
+- the expected artifact format is available;
+- there is no remote invoice ID or submission timestamp yet.
+
+Download the EN16931 JSON and converted artifact from the evidence dialog when a
+detailed review is needed. Downloads are served through the authenticated
+InvoiceShelf session; the server checks selected-company scope, configured
+storage containment, and the recorded SHA-256 hash before returning a file.
+
+### 4. Submit explicitly
+
+Click **Send** only after review. The confirmation dialog requires the exact
+InvoiceShelf invoice number. The backend verifies that value again before any
+provider call.
+
+The action is serialized and idempotent: after a successful provider response,
+repeating the same request returns the existing synchronization evidence rather
+than creating another remote invoice.
+
+No scheduler or queue worker is required for this manual submission path.
+
+## Know whether a bill was submitted
+
+Open **Evidence** for the row after submission.
+
+| Evidence | Meaning |
+| --- | --- |
+| `prepared`, `converted`, or `ready_to_submit` | The invoice was **not** submitted. |
+| `submitted` plus a remote invoice ID | SUPER PDP accepted the create-invoice API call and returned a durable identifier. |
+| Submission timestamp | The local time at which that successful response was recorded. |
+| SUPER PDP state / lifecycle events | The latest downstream status known from the provider. |
+| `submission_failed` without remote ID/timestamp | No successful submission was recorded locally; investigate before retrying. |
+
+Click **Refresh lifecycle** to poll events for that specific remote invoice. The
+module stores provider event IDs idempotently. `submitted` proves provider API
+acceptance; later lifecycle events are the evidence for routing, delivery,
+recipient acceptance, or rejection.
+
+## Receive supplier invoices manually
+
+### 1. Discover the newest incoming invoices
+
+Under **Receive supplier invoices**, click **Check for incoming**.
+
+This is a latest-first, no-write provider query. It does not create an Expense,
+stage files, or advance the scheduler's historical polling cursor. This avoids a
+surprise historical backfill in the normal manual workflow.
+
+An empty result means the latest provider query returned no incoming invoices;
+it is distinct from an empty local activity table.
+
+### 2. Receive selected documents
+
+For the intended remote invoice, click **Receive documents** and confirm.
+
+The module verifies that the remote invoice direction is incoming, records one
+company-scoped synchronization row, and downloads both:
+
+- the EN16931 JSON envelope;
+- the Factur-X PDF.
+
+It validates the PDF marker and records artifact hashes. The expected local
+state is `incoming_staged`. Receipt alone does not create an InvoiceShelf
+Expense.
+
+### 3. Review or download
+
+The invoice appears in **Received invoice inbox**. Use **EN16931 JSON**,
+**Factur-X PDF**, or **Evidence** to review the staged record. The same
+authorization, storage-containment, and hash checks used for outgoing downloads
+apply here.
+
+### 4. Import deliberately as an Expense
+
+Select an InvoiceShelf **Expense category** and **Expense owner**, then click
+**Import as Expense** and confirm.
+
+The importer checks that:
+
+- the synchronization row belongs to the selected company;
+- the category belongs to that company;
+- the chosen owner is a member of that company;
+- the incoming currency exists and matches the company currency;
+- the document is invoice type `380` with a positive total;
+- the staged Factur-X PDF is readable.
+
+It creates at most one Expense for the incoming synchronization row and attaches
+the Factur-X PDF as the receipt. A repeated import returns the existing Expense
+link rather than creating a duplicate.
+
+Automatic Expense-import IDs in `.env` are not required for this manual path.
 
 ## Failure handling
 
-- `mapping_failed`: correct the InvoiceShelf data or mapper, then update the
-  invoice before retrying.
-- `conversion_failed`: inspect the provider/network error and retry after the
-  configured delay.
-- `validation_failed`: do not submit; correct the invoice or mapping.
-- `submission_failed`: confirm that no remote ID or `submitted_at` was recorded
-  before retrying.
-- `incoming_failed`: retry staging after the failure is understood.
-- `import_blocked`: correct the company/category/creator/currency ownership
-  configuration before attempting Expense import again.
+- `mapping_failed` or a failed local check: correct the InvoiceShelf data, then
+  check again.
+- `preparation_failed`: the invoice was not submitted; inspect the error and
+  retry preparation after correcting the provider/network/data issue.
+- `validation_failed`: do not submit; correct the invoice or mapper input.
+- `submission_failed`: verify that no remote ID or submission timestamp exists,
+  then retry the same prepared synchronization row.
+- `incoming_failed`: retry **Receive documents** after the download/data issue is
+  understood.
+- `import_blocked`: correct the category, owner, currency, type, or document
+  problem before importing again.
 
-Never interpret an empty activity table as evidence that there are no remote
-invoices. It only means no synchronization records matching the selected
-company and filters have been recorded locally.
+Do not infer remote state from a blank local table. Use **Check for incoming** or
+**Refresh lifecycle** for an explicit provider read.
+
+## Optional scheduled processing
+
+Scheduling is a separate operating mode, not a prerequisite for the manual
+buttons. If it is ever enabled, InvoiceShelf's existing Laravel scheduler runs
+`superpdp:run` every five minutes and the configured queue must be consumed.
+
+Historical outgoing selection and incoming-cursor onboarding require deliberate
+review before scheduled production processing is enabled. Keep these flags off
+when using the manual workflow:
+
+```env
+SUPERPDP_AUTOMATION_ENABLED=false
+SUPERPDP_AUTO_SUBMIT=false
+SUPERPDP_INCOMING_AUTO_IMPORT=false
+SUPERPDP_ALLOW_PRODUCTION_AUTOMATION=false
+```
+
+## CLI fallback
+
+The owner interface is the normal path. The module commands remain available
+for diagnostics and recovery:
+
+```bash
+php artisan superpdp:status --remote
+php artisan superpdp:prepare-outgoing --invoice-id=<ID> --output-json --fail-on-invalid
+php artisan superpdp:submit-outgoing --invoice-id=<ID> --dry-run --output-json
+php artisan superpdp:poll-incoming --dry-run --limit=20 --allow-production
+php artisan superpdp:poll-events --direction=out --allow-production
+```
+
+Provider-writing CLI actions retain their explicit `--allow-api` and
+`--allow-production` gates. Normal operation should not require shell commands.

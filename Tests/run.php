@@ -26,6 +26,7 @@ foreach ([
     'SuperPdpIncomingServiceTest.php',
     'SuperPdpAutomationTest.php',
     'SuperPdpDashboardTest.php',
+    'SuperPdpManualOperationsTest.php',
 ] as $testFile) {
     $tests = array_merge($tests, require __DIR__.'/'.$testFile);
 }

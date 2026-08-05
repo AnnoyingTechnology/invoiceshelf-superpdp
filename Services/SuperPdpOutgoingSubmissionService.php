@@ -5,6 +5,7 @@ namespace Modules\SuperPdp\Services;
 use Illuminate\Support\Facades\Cache;
 use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
 use RuntimeException;
+use Throwable;
 
 class SuperPdpOutgoingSubmissionService
 {
@@ -20,6 +21,13 @@ class SuperPdpOutgoingSubmissionService
     private function submitLocked(SuperPdpInvoiceSync $sync, SuperPdpClient $client, bool $pollEvents): SuperPdpInvoiceSync
     {
         $this->assertConfiguredCompany($sync);
+
+        // A second click or retry after a successful response is a no-op. This is
+        // intentionally checked under the submission lock, before any API call.
+        if ($sync->superpdp_invoice_id || $sync->submitted_at) {
+            return $sync;
+        }
+
         $artifact = $this->artifactFor($sync);
         $processingRule = $sync->processing_rule ?: config('superpdp.default_processing_rule');
 
@@ -42,9 +50,14 @@ class SuperPdpOutgoingSubmissionService
         );
 
         if ($pollEvents && $sync->superpdp_invoice_id) {
-            $events = $client->listInvoiceEvents((int) $sync->superpdp_invoice_id);
-            $this->syncRepository->recordEvents($sync, $events);
-            $sync = $sync->fresh();
+            try {
+                $events = $client->listInvoiceEvents((int) $sync->superpdp_invoice_id);
+                $this->syncRepository->recordEvents($sync, $events);
+                $sync = $sync->fresh();
+            } catch (Throwable) {
+                // Submission already succeeded and is durably recorded. Event
+                // polling is recoverable through the manual refresh action.
+            }
         }
 
         return $sync;
