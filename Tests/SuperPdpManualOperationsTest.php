@@ -25,6 +25,7 @@ use Modules\SuperPdp\Services\SuperPdpIncomingInvoiceService;
 use Modules\SuperPdp\Services\SuperPdpManualOperationsService;
 use Modules\SuperPdp\Services\SuperPdpOutgoingPreparationService;
 use Modules\SuperPdp\Services\SuperPdpOutgoingSubmissionService;
+use Modules\SuperPdp\Services\SuperPdpRecipientDirectoryService;
 use Modules\SuperPdp\Services\SuperPdpSyncRepository;
 use Modules\SuperPdp\Services\SuperPdpValidationService;
 
@@ -60,6 +61,7 @@ function manualOperationsService(SuperPdpClient $client): SuperPdpManualOperatio
             $repository,
             $artifacts,
             new SuperPdpValidationService,
+            new SuperPdpRecipientDirectoryService($client),
         ),
         new SuperPdpOutgoingSubmissionService($repository),
         new SuperPdpIncomingInvoiceService($client, $repository, $artifacts),
@@ -411,6 +413,19 @@ return [
         assertSameValue(2, count($payload['issues']), 'Each provider validation rule should be returned.');
         assertTrue(str_contains($payload['issues'][0]['message'], 'BR-CO-15'), 'Provider rule code should be retained.');
         assertTrue(! str_contains(json_encode($payload, JSON_THROW_ON_ERROR), 'CrossIndustryInvoice'), 'Internal XML paths should not be exposed in the interface.');
+    },
+
+    'manual API returns actionable provider recipient pre-check failures' => function (): void {
+        $exception = new SuperPdpHttpException(400, json_encode([
+            'http_status_code' => 400,
+            'message' => 'pre-check: receiver address <0225:123456789> does not exist in peppol directory',
+        ], JSON_THROW_ON_ERROR));
+        $method = new ReflectionMethod(SuperPdpManualOperationsController::class, 'error');
+        $response = $method->invoke(new SuperPdpManualOperationsController, $exception, 'Fallback');
+        $payload = $response->getData(true);
+
+        assertSameValue(422, $response->getStatusCode(), 'Provider recipient rejection should be an actionable validation response.');
+        assertTrue(str_contains($payload['issues'][0]['message'], 'receiver address'), 'Recipient pre-check detail should reach the operator.');
     },
 
     'manual API uses InvoiceShelf authentication and selected-company ownership' => function (): void {

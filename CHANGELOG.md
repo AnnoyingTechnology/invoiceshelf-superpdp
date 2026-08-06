@@ -5,6 +5,24 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-08-06
+
+### Added
+
+- resolve buyer routing against SUPER PDP's live French directory during manual
+  checks and again before preparation;
+- automatically select a sole active recipient, prefer an active bare-SIREN
+  address, and expose an InvoiceShelf selector for ambiguous active suffixes.
+
+### Fixed
+
+- stop assuming that every buyer receives invoices at bare `0225:SIREN`;
+- distinguish missing and inactive recipient registrations before an invoice is
+  marked ready;
+- surface provider recipient pre-check errors and narrowly work around SUPER
+  PDP's lowercase-suffix pre-check bug only after an exact active directory
+  recheck, retaining that bypass in submission evidence.
+
 ## [0.3.3] - 2026-08-06
 
 ### Added
@@ -150,7 +168,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.3...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.0...v0.3.1

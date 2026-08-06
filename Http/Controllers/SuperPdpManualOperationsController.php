@@ -31,10 +31,16 @@ class SuperPdpManualOperationsController extends Controller
         $companyId = $this->ownerCompany($request);
         $validated = $request->validate([
             'business_process_type' => ['nullable', 'string', Rule::in(config('superpdp.business_process_types', []))],
+            'buyer_electronic_address' => ['nullable', 'string', 'max:255', 'regex:/^0225:\d{9}(?:_[^\s:]+)?$/'],
         ]);
 
         return $this->operation(
-            fn () => $service->checkOutgoing($companyId, $invoice, $validated['business_process_type'] ?? null),
+            fn () => $service->checkOutgoing(
+                $companyId,
+                $invoice,
+                $validated['business_process_type'] ?? null,
+                $validated['buyer_electronic_address'] ?? null,
+            ),
             'Could not check this InvoiceShelf invoice.',
         );
     }
@@ -45,6 +51,7 @@ class SuperPdpManualOperationsController extends Controller
         $validated = $request->validate([
             'format' => ['required', Rule::in(['cii', 'ubl', 'factur-x'])],
             'business_process_type' => ['nullable', 'string', Rule::in(config('superpdp.business_process_types', []))],
+            'buyer_electronic_address' => ['nullable', 'string', 'max:255', 'regex:/^0225:\d{9}(?:_[^\s:]+)?$/'],
         ]);
 
         return $this->operation(
@@ -53,6 +60,7 @@ class SuperPdpManualOperationsController extends Controller
                 $invoice,
                 $validated['format'],
                 $validated['business_process_type'] ?? null,
+                $validated['buyer_electronic_address'] ?? null,
             ),
             'Could not prepare and validate this invoice.',
         );
@@ -206,7 +214,7 @@ class SuperPdpManualOperationsController extends Controller
         $body = json_decode($e->responseBody, true);
         $message = is_array($body) && is_string($body['message'] ?? null) ? $body['message'] : '';
 
-        return collect(preg_split('/\R/u', $message) ?: [])
+        $issues = collect(preg_split('/\R/u', $message) ?: [])
             ->map(fn (string $line) => trim($line))
             ->filter(fn (string $line) => preg_match('/^(?:\[[A-Z0-9-]+\]|BR-[A-Z0-9-]+\/)/u', $line) === 1)
             ->map(function (string $line): array {
@@ -217,6 +225,15 @@ class SuperPdpManualOperationsController extends Controller
             ->take(10)
             ->values()
             ->all();
+
+        if ($issues === [] && str_starts_with($message, 'pre-check:')) {
+            return [[
+                'path' => 'superpdp.pre_check',
+                'message' => mb_substr($message, 0, 500),
+            ]];
+        }
+
+        return $issues;
     }
 
     private function isSafeOperationalMessage(string $message): bool

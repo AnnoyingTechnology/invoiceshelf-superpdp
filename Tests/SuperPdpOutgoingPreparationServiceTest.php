@@ -9,6 +9,7 @@ use Modules\SuperPdp\Services\InvoiceShelfInvoiceMapper;
 use Modules\SuperPdp\Services\SuperPdpArtifactStore;
 use Modules\SuperPdp\Services\SuperPdpClient;
 use Modules\SuperPdp\Services\SuperPdpOutgoingPreparationService;
+use Modules\SuperPdp\Services\SuperPdpRecipientDirectoryService;
 use Modules\SuperPdp\Services\SuperPdpSyncRepository;
 use Modules\SuperPdp\Services\SuperPdpValidationService;
 
@@ -25,6 +26,12 @@ return [
 
             try {
                 $mock = new PreparationMockHandler([
+                    new PreparationResponse(200, ['Content-Type' => 'application/json'], json_encode([
+                        'data' => [[
+                            'identifier' => '0225:987654321_ACCOUNTING',
+                            'is_active' => true,
+                        ]],
+                    ], JSON_THROW_ON_ERROR)),
                     new PreparationResponse(200, ['Content-Type' => 'application/xml'], '<?xml version="1.0"?><Invoice/>'),
                     new PreparationResponse(200, ['Content-Type' => 'application/json'], json_encode([
                         'data' => [['is_valid' => true]],
@@ -47,6 +54,7 @@ return [
                     new SuperPdpSyncRepository,
                     new SuperPdpArtifactStore,
                     new SuperPdpValidationService,
+                    new SuperPdpRecipientDirectoryService($client),
                 );
 
                 $sync = $service->prepare($invoice, 'cii');
@@ -55,6 +63,7 @@ return [
                 assertSameValue('is-77-920001', $sync->external_id, 'Automated external id should be stable per company and invoice.');
                 assertSameValue('S1', $prepared['process_control']['business_process_type'], 'Prepared artifact should include the configured billing framework.');
                 assertSameValue('EUR', $prepared['totals']['total_vat_amount']['currency_code'], 'Prepared VAT amount should retain its currency.');
+                assertSameValue('987654321_ACCOUNTING', $prepared['buyer']['electronic_address']['value'], 'Preparation should use the active directory recipient address.');
                 assertSameValue('ready_to_submit', $sync->status, 'A valid converted artifact should be ready to submit.');
                 assertTrue(is_readable($sync->metadata['prepared']['json_path']), 'Prepared EN16931 JSON should be durable.');
                 assertTrue(is_readable($sync->metadata['converted']['artifact_path']), 'Converted artifact should be durable.');

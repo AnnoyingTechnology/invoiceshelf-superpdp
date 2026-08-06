@@ -11,8 +11,9 @@ separate application and has no separate login.
 Manual outgoing operations now include:
 
 - selected-company listing of eligible InvoiceShelf invoices;
-- local-only structured EN16931 preflight using the same French billing mode and
-  legal-note requirements as provider preparation;
+- structured EN16931 preflight plus a read-only live recipient-directory check;
+- deterministic recipient resolution and an explicit selector when several
+  active suffixed addresses make routing ambiguous;
 - explicit provider conversion and validation;
 - authenticated, hash-checked EN16931/converted-artifact downloads;
 - a separate submit action requiring the exact invoice number;
@@ -33,7 +34,7 @@ browser. All operational routes require InvoiceShelf authentication, selected
 company membership, and company ownership. Submission is serialized and becomes
 a no-op after durable success.
 
-The PHP suite has 52 passing tests. It covers authorization, company isolation,
+The PHP suite has 59 passing tests. It covers authorization, company isolation,
 metadata redaction, local-only discovery, selected receipt without accounting
 mutation, typed submission confirmation, duplicate-send prevention, artifact
 containment/integrity, explicit Expense ownership, and the existing protocol,
@@ -80,6 +81,22 @@ submission timestamp. The operation did not submit the invoice. The configured
 legal-note wording remains an operator review item before the separate **Send**
 action.
 
+The operator then explicitly attempted submission. SUPER PDP returned HTTP 400
+before creating an invoice because the buyer receives at an active suffixed
+directory address while `v0.3.3` had prepared the bare SIREN address. The local
+row is `submission_failed` with no provider invoice ID or submission timestamp,
+so no successful production submission occurred.
+
+The `v0.3.4` candidate resolves the live directory during both check and
+preparation. It automatically selects only deterministic addresses, exposes a
+selector for multiple active suffixes, and blocks missing or inactive entries.
+Sandbox contract testing also reproduced a SUPER PDP bug that lowercases a valid
+uppercase suffix only during synchronous pre-check. A provider-generated,
+validated synthetic UBL invoice was accepted in sandbox with a durable ID and
+`api:uploaded` when using the documented `disable_pre_check` path. Production
+code uses that path only after the exact lowercase rejection and a fresh exact
+active-directory match; all other errors fail closed.
+
 On 2026-08-06 the first authenticated browser bootstrap after deployment
 returned HTTP 500 before the SUPER PDP screen could load. Two production faults
 were found. The owner account had a null `users.currency_id`; it was reconciled
@@ -118,7 +135,8 @@ tests and the reproducible package/private-artifact checks:
 
 1. the owner hard-refreshes **Settings → SUPER PDP**, confirms **Services (S1)**,
    and opens **Evidence** for invoice `93`;
-2. use **Check invoice** freely; it remains local-only;
+2. use **Check invoice** freely; it performs local validation and a read-only
+   public-directory lookup;
 3. review and configure the seller's real PMT, PMD, and AAB wording before
    submitting any prepared electronic invoice;
 4. treat **Prepare & validate**, **Receive documents**, **Import as Expense**,

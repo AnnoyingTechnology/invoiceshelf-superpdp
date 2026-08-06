@@ -87,7 +87,7 @@
         <div class="spdp-card-heading spdp-section-heading">
           <div>
             <h3>Send an InvoiceShelf invoice</h3>
-            <p>Check locally, prepare and validate with SUPER PDP, review the artifact, then submit explicitly.</p>
+            <p>Check invoice data and the live recipient directory, prepare and validate, review, then submit explicitly.</p>
           </div>
           <div class="spdp-workflow-options">
             <label class="spdp-inline-field">
@@ -158,6 +158,21 @@
                   </div>
                   <div v-if="checks[invoice.id]" :class="['spdp-check-result', checks[invoice.id].valid ? 'spdp-check-ok' : 'spdp-check-bad']">
                     <strong>{{ checks[invoice.id].valid ? 'Ready for EN16931' : `${checks[invoice.id].issues.length} issue(s)` }}</strong>
+                    <small v-if="checks[invoice.id].recipient_directory?.selected">
+                      Recipient: {{ checks[invoice.id].recipient_directory.selected }}
+                    </small>
+                    <label v-if="checks[invoice.id].recipient_directory?.entries?.length > 1" class="spdp-recipient-field">
+                      <span>Recipient address</span>
+                      <select v-model="recipientSelections[invoice.id]">
+                        <option value="">Choose…</option>
+                        <option
+                          v-for="identifier in checks[invoice.id].recipient_directory.entries"
+                          :key="identifier"
+                          :value="identifier"
+                        >{{ identifier }}</option>
+                      </select>
+                      <small>After choosing, check the invoice again.</small>
+                    </label>
                     <ul v-if="!checks[invoice.id].valid">
                       <li v-for="issue in checks[invoice.id].issues" :key="`${issue.path}-${issue.message}`">
                         {{ issue.message }}
@@ -372,7 +387,9 @@
           <div><dt>Local state</dt><dd>{{ humanize(evidence.status) }}</dd></div>
           <div><dt>SUPER PDP state</dt><dd>{{ evidence.remote_status || 'Not submitted / no event yet' }}</dd></div>
           <div><dt>Remote invoice</dt><dd>{{ evidence.superpdp_invoice_id ? `#${evidence.superpdp_invoice_id}` : 'Not submitted' }}</dd></div>
+          <div v-if="evidence.recipient_address"><dt>Recipient address</dt><dd>{{ evidence.recipient_address }}</dd></div>
           <div><dt>Submitted</dt><dd>{{ formatDate(evidence.submitted_at) }}</dd></div>
+          <div v-if="evidence.submission?.provider_pre_check_bypassed"><dt>Provider pre-check</dt><dd>Bypassed after exact live-directory verification</dd></div>
           <div><dt>Validation</dt><dd>{{ validationLabel(evidence.validation) }}</dd></div>
         </dl>
         <div v-if="evidenceError" class="spdp-inline-error">{{ evidenceError }}</div>
@@ -421,6 +438,7 @@ const outgoingFormat = ref('')
 const businessProcessType = ref('')
 const activeOperations = reactive({})
 const checks = reactive({})
+const recipientSelections = reactive({})
 const filters = reactive({ direction: '', status: '' })
 const manual = reactive({ outgoing: [], incoming: [], import_options: { categories: [], creators: [] } })
 const importSelection = reactive({ categoryId: null, creatorId: null })
@@ -493,8 +511,12 @@ async function checkInvoice(invoice) {
   await runOperation(`check-${invoice.id}`, async () => {
     const response = await window.axios.post(`/api/v1/superpdp/outgoing/${invoice.id}/check`, {
       business_process_type: businessProcessType.value || null,
+      buyer_electronic_address: recipientSelections[invoice.id] || null,
     })
     checks[invoice.id] = response.data
+    if (response.data?.recipient_directory?.selected) {
+      recipientSelections[invoice.id] = response.data.recipient_directory.selected
+    }
   }, (message) => { manualError.value = message })
 }
 
@@ -504,6 +526,7 @@ async function prepareInvoice(invoice) {
     const response = await window.axios.post(`/api/v1/superpdp/outgoing/${invoice.id}/prepare`, {
       format: outgoingFormat.value,
       business_process_type: businessProcessType.value || null,
+      buyer_electronic_address: recipientSelections[invoice.id] || null,
     })
     evidenceError.value = ''
     evidence.value = response.data
@@ -679,6 +702,7 @@ onMounted(async () => {
 .spdp-kicker { color: #6366f1 !important; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .spdp-actions, .spdp-row-actions, .spdp-modal-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
 .spdp-workflow-options { align-items: flex-end; display: flex; flex-wrap: wrap; gap: .75rem; }
+.spdp-recipient-field { display: grid; gap: .25rem; margin-top: .5rem; }
 .spdp-button { background: #5851d8; border: 1px solid transparent; border-radius: .375rem; color: #fff; cursor: pointer; font-size: .875rem; font-weight: 600; padding: .625rem .9rem; }
 .spdp-button:hover { background: #4942c3; }
 .spdp-button:disabled, .spdp-link-button:disabled { cursor: not-allowed; opacity: .5; }

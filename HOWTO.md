@@ -60,11 +60,20 @@ Create the invoice normally and put it in `SENT`, `VIEWED`, or `COMPLETED` state
 It then appears under **Send an InvoiceShelf invoice**.
 
 Choose **Goods (B1)**, **Services (S1)**, or **Mixed (M1)**, then click **Check
-invoice**. This check is local-only: it does not call SUPER PDP,
-write an artifact, create a synchronization row, or submit anything. Fix every
+invoice**. Invoice mapping is local, then the module performs a read-only lookup
+in SUPER PDP's public French directory. It does not write an artifact, create a
+synchronization row, or submit anything. Fix every
 reported item in InvoiceShelf before continuing. Typical failures are a missing
 buyer SIREN/SIRET, incomplete address, inconsistent totals, missing French
 legal notes, or an invoice-level VAT allocation that cannot be mapped reliably.
+
+The directory result is handled conservatively:
+
+- one active address is selected automatically;
+- an active bare-SIREN address is preferred when several entries exist;
+- several active suffixed addresses require an explicit selection followed by
+  another check;
+- a missing or inactive address blocks preparation.
 
 ### 2. Prepare and validate
 
@@ -77,6 +86,7 @@ This explicit action:
 - records the selected French billing framework and the configured PMT, PMD,
   and AAB legal notes;
 - stores the EN16931 artifact privately;
+- rechecks that the selected buyer address is still active;
 - sends the data to SUPER PDP for conversion and validation;
 - stores and hashes the converted artifact;
 - creates or updates the company-scoped synchronization record.
@@ -117,6 +127,13 @@ repeating the same request returns the existing synchronization evidence rather
 than creating another remote invoice.
 
 No scheduler or queue worker is required for this manual submission path.
+
+SUPER PDP currently lowercases suffixed recipient identifiers during its
+synchronous Peppol pre-check even when the submitted XML retains the directory's
+uppercase identifier. If, and only if, that exact rejection occurs and a fresh
+directory lookup still contains the exact active address, the module uses SUPER
+PDP's documented `disable_pre_check` option for one guarded retry. Evidence
+records that bypass. All other recipient and provider errors fail normally.
 
 ## Know whether a bill was submitted
 

@@ -8,7 +8,7 @@ state, scheduling, and migrations under `Modules/SuperPdp`; no InvoiceShelf core
 file is patched.
 
 The integration is implemented and exercised against the SUPER PDP sandbox,
-including a native InvoiceShelf operations screen. Version `v0.3.3` provides the
+including a native InvoiceShelf operations screen. Version `v0.3.4` provides the
 complete manual send/receive workflow while leaving scheduled
 processing and every automatic mutation independently disabled. No production
 invoice has been submitted by this implementation. Source and preview releases
@@ -159,8 +159,8 @@ environment checks, all automation gates, queue health, direction/status totals,
 recent synchronization rows, and truncated failure messages. It also provides
 the normal manual operating path:
 
-1. select its goods, services, or mixed billing framework and run a local-only
-   EN16931 check;
+1. select its goods, services, or mixed billing framework and check both its
+   EN16931 data and live recipient-directory routing;
 2. explicitly transmit it for conversion and validation, then download/review
    the generated EN16931 and CII/UBL/Factur-X artifacts;
 3. type the exact invoice number before the separately enabled **Send** action;
@@ -283,7 +283,7 @@ vendor/bin/pint --test Modules/SuperPdp
 composer validate Modules/SuperPdp/composer.json --no-check-publish
 ```
 
-The 52-test suite covers mapping and identifier compliance, conversion and validation,
+The 59-test suite covers mapping and identifier compliance, conversion and validation,
 artifact integrity, submission idempotency, retry state, incoming pagination,
 clean-PDF rejection, explicit Expense ownership and idempotency, queue dispatch,
 production gates, event ordering, manual read-only discovery, selected receive,
@@ -308,6 +308,13 @@ customer data.
   payment-instructions group instead of emitting an invalid account. Keep
   payment details in the reviewed commercial invoice and re-enable structured
   payment data only after a provider contract test passes.
+- Buyer routing is resolved from the live French directory. A sole active entry
+  is deterministic; an active bare-SIREN entry is preferred; multiple suffixed
+  entries require an explicit UI choice; and inactive or missing entries block
+  preparation. SUPER PDP currently lowercases suffixes in its synchronous
+  Peppol pre-check. The submission service retries without that provider check
+  only when the rejected lowercase address exactly matches a freshly verified
+  active directory entry, and records the bypass in evidence.
 - Automatic Expense creation is intentionally opt-in and records the gross
   amount with the original invoice attached; richer tax-ledger posting is left
   to an explicit accounting design.
@@ -322,3 +329,11 @@ received a passing validation report. A subsequent sandbox-only cycle submitted
 another SUPER PDP-generated synthetic invoice and immediately synchronized its
 first `api:uploaded` event. No real customer document was uploaded, and no
 production company was called.
+
+On 2026-08-06 a second sandbox contract probe used provider-generated synthetic
+invoice content with an active suffixed French-directory recipient. It reproduced
+SUPER PDP's lowercase-suffix pre-check rejection. The documented
+`disable_pre_check` path then accepted the same validated UBL artifact and
+returned a durable sandbox invoice ID with `api:uploaded`. Normal production
+submission retains the pre-check unless the exact, narrowly tested condition is
+met after a fresh directory lookup.

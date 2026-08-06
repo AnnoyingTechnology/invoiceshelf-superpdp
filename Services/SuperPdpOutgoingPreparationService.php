@@ -14,6 +14,7 @@ class SuperPdpOutgoingPreparationService
         private readonly SuperPdpSyncRepository $syncRepository,
         private readonly SuperPdpArtifactStore $artifactStore,
         private readonly SuperPdpValidationService $validationService,
+        private readonly SuperPdpRecipientDirectoryService $recipientDirectory,
     ) {}
 
     public function prepare(
@@ -21,6 +22,7 @@ class SuperPdpOutgoingPreparationService
         string $format,
         string $source = 'automation',
         ?string $businessProcessType = null,
+        ?string $buyerElectronicAddress = null,
     ): SuperPdpInvoiceSync {
         $this->assertConfiguredCompany($invoice);
 
@@ -29,6 +31,10 @@ class SuperPdpOutgoingPreparationService
         }
 
         $payload = $this->mapper->mapToEn16931($invoice, $businessProcessType);
+        $payload['buyer']['electronic_address'] = $this->recipientDirectory->resolve(
+            $payload['buyer']['legal_registration_identifier']['value'],
+            $buyerElectronicAddress,
+        );
         $encoded = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $payloadHash = hash('sha256', $encoded);
         $jsonContents = $encoded.PHP_EOL;
@@ -49,6 +55,7 @@ class SuperPdpOutgoingPreparationService
                 'source' => $source,
                 'invoice_number' => $invoice->invoice_number,
                 'business_process_type' => $payload['process_control']['business_process_type'],
+                'buyer_electronic_address' => $payload['buyer']['electronic_address']['scheme'].':'.$payload['buyer']['electronic_address']['value'],
                 'json_path' => $jsonPath,
                 'json_artifact_hash' => hash('sha256', $jsonContents),
             ],
@@ -77,6 +84,19 @@ class SuperPdpOutgoingPreparationService
             artifactHash: $artifactHash,
             validationReport: $validation,
             validationPassed: $this->validationService->passed($validation),
+        );
+    }
+
+    public function recipientDirectoryStatus(
+        Invoice $invoice,
+        ?string $businessProcessType = null,
+        ?string $buyerElectronicAddress = null,
+    ): array {
+        $payload = $this->mapper->mapToEn16931($invoice, $businessProcessType);
+
+        return $this->recipientDirectory->check(
+            $payload['buyer']['legal_registration_identifier']['value'],
+            $buyerElectronicAddress,
         );
     }
 

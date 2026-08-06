@@ -4,6 +4,7 @@ namespace Modules\SuperPdp\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
+use Modules\SuperPdp\Exceptions\SuperPdpHttpException;
 use RuntimeException;
 use Throwable;
 
@@ -31,12 +32,18 @@ class SuperPdpOutgoingSubmissionService
         $artifact = $this->artifactFor($sync);
         $processingRule = $sync->processing_rule ?: config('superpdp.default_processing_rule');
 
-        $invoice = $client->createInvoiceFromFile(
-            path: $artifact['path'],
-            mimeType: $artifact['mime_type'],
-            externalId: (string) $sync->external_id,
-            processingRule: $processingRule,
-        );
+        $preCheckBypassed = false;
+
+        try {
+            $invoice = $this->createInvoice($client, $sync, $artifact, $processingRule);
+        } catch (SuperPdpHttpException $e) {
+            if (! $this->canBypassBrokenSuffixedAddressPreCheck($client, $sync, $e)) {
+                throw $e;
+            }
+
+            $invoice = $this->createInvoice($client, $sync, $artifact, $processingRule, disablePreCheck: true);
+            $preCheckBypassed = true;
+        }
 
         $sync = $this->syncRepository->recordOutgoingSubmission(
             sync: $sync,
@@ -46,6 +53,7 @@ class SuperPdpOutgoingSubmissionService
             metadata: [
                 'format' => $artifact['format'],
                 'mime_type' => $artifact['mime_type'],
+                'provider_pre_check_bypassed' => $preCheckBypassed,
             ],
         );
 
@@ -61,6 +69,53 @@ class SuperPdpOutgoingSubmissionService
         }
 
         return $sync;
+    }
+
+    private function createInvoice(
+        SuperPdpClient $client,
+        SuperPdpInvoiceSync $sync,
+        array $artifact,
+        ?string $processingRule,
+        bool $disablePreCheck = false,
+    ): array {
+        return $client->createInvoiceFromFile(
+            path: $artifact['path'],
+            mimeType: $artifact['mime_type'],
+            externalId: (string) $sync->external_id,
+            processingRule: $processingRule,
+            disablePreCheck: $disablePreCheck,
+        );
+    }
+
+    private function canBypassBrokenSuffixedAddressPreCheck(
+        SuperPdpClient $client,
+        SuperPdpInvoiceSync $sync,
+        SuperPdpHttpException $exception,
+    ): bool {
+        if ($exception->status !== 400) {
+            return false;
+        }
+
+        $address = (string) data_get($sync->metadata, 'prepared.buyer_electronic_address', '');
+
+        if (preg_match('/^0225:(\d{9})_[^\s:]+$/u', $address, $matches) !== 1) {
+            return false;
+        }
+
+        $body = json_decode($exception->responseBody, true);
+        $message = is_array($body) && is_string($body['message'] ?? null) ? $body['message'] : '';
+
+        if (
+            ! str_contains($message, 'receiver address <'.strtolower($address).'>')
+            || ! str_contains($message, 'does not exist in peppol directory')
+        ) {
+            return false;
+        }
+
+        return collect($client->listFrenchDirectoryEntries($matches[1])['data'] ?? [])
+            ->contains(fn ($entry) => is_array($entry)
+                && ($entry['is_active'] ?? false) === true
+                && ($entry['identifier'] ?? null) === $address);
     }
 
     public function artifactFor(SuperPdpInvoiceSync $sync): array

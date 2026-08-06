@@ -81,6 +81,17 @@ class SuperPdpClient
         return $this->requestJson('GET', '/v1.beta/invoices', ['query' => $query]);
     }
 
+    public function listFrenchDirectoryEntries(string $siren): array
+    {
+        if (! preg_match('/^\d{9}$/', $siren)) {
+            throw new RuntimeException('French directory lookup requires a nine-digit SIREN.');
+        }
+
+        return $this->requestJson('GET', '/v1.beta/french_directory/entries', [
+            'query' => ['number' => $siren],
+        ], authenticated: false);
+    }
+
     public function generateTestInvoice(string $format = 'factur-x', bool $b2c = false): SuperPdpFile
     {
         if (! isset(self::GENERATED_FORMATS[$format])) {
@@ -121,8 +132,13 @@ class SuperPdpClient
         return $file;
     }
 
-    public function createInvoiceFromFile(string $path, string $mimeType, string $externalId, ?string $processingRule = null): array
-    {
+    public function createInvoiceFromFile(
+        string $path,
+        string $mimeType,
+        string $externalId,
+        ?string $processingRule = null,
+        bool $disablePreCheck = false,
+    ): array {
         if (strlen($externalId) > 36) {
             throw new RuntimeException('SUPER PDP external_id must be 36 characters or fewer.');
         }
@@ -131,6 +147,10 @@ class SuperPdpClient
 
         if ($processingRule) {
             $query['processing_rule'] = $processingRule;
+        }
+
+        if ($disablePreCheck) {
+            $query['disable_pre_check'] = 'true';
         }
 
         $handle = $this->openFile($path);

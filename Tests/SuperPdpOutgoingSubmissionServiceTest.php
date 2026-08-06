@@ -8,6 +8,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\DB;
 use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
+use Modules\SuperPdp\Exceptions\SuperPdpHttpException;
 use Modules\SuperPdp\Services\SuperPdpClient;
 use Modules\SuperPdp\Services\SuperPdpOutgoingSubmissionService;
 use Modules\SuperPdp\Services\SuperPdpSyncRepository;
@@ -153,6 +154,7 @@ return [
                 assertSameValue('/v1.beta/invoices', $request->getUri()->getPath(), 'Submission should hit the invoice creation endpoint.');
                 assertSameValue($sync->external_id, $query['external_id'] ?? null, 'Submission should send the prepared external_id.');
                 assertSameValue('B2B', $query['processing_rule'] ?? null, 'Submission should send the processing rule.');
+                assertTrue(! isset($query['disable_pre_check']), 'Normal submission must retain the provider recipient pre-check.');
                 assertSameValue('application/xml', $request->getHeaderLine('Content-Type'), 'Submission should upload XML for CII.');
                 assertSameValue('Bearer test-token', $request->getHeaderLine('Authorization'), 'Submission should be authenticated.');
             });
@@ -181,6 +183,84 @@ return [
                 assertSameValue('submitted', $submitted->status, 'Recoverable event polling failure must not erase successful submission.');
                 assertSameValue(987654322, (int) $submitted->superpdp_invoice_id, 'Remote submission id must remain durable.');
                 assertSameValue(2, count($history), 'Submission should attempt one initial lifecycle poll.');
+            });
+        } finally {
+            @unlink($path);
+        }
+    },
+
+    'bypasses only the provider lowercase suffix pre-check after an exact live directory match' => function (): void {
+        $path = submissionTestArtifact('<?xml version="1.0"?><Invoice/>');
+
+        try {
+            submissionTestWithRolledBackDatabase(function () use ($path): void {
+                $sync = submissionTestReadySync($path, 'cii');
+                $metadata = $sync->metadata;
+                $metadata['prepared']['buyer_electronic_address'] = '0225:807465059_TREEZORSAS';
+                $sync->forceFill(['metadata' => $metadata])->save();
+                $history = [];
+                $client = submissionTestClient([
+                    new Response(400, ['Content-Type' => 'application/json'], json_encode([
+                        'http_status_code' => 400,
+                        'message' => 'pre-check: receiver address <0225:807465059_treezorsas> does not exist in peppol directory',
+                    ], JSON_THROW_ON_ERROR)),
+                    new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                        'data' => [[
+                            'identifier' => '0225:807465059_TREEZORSAS',
+                            'is_active' => true,
+                        ]],
+                    ], JSON_THROW_ON_ERROR)),
+                    new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                        'id' => 987654323,
+                        'events' => [['status_code' => 'api:uploaded']],
+                    ], JSON_THROW_ON_ERROR)),
+                ], $history);
+
+                $submitted = (new SuperPdpOutgoingSubmissionService(new SuperPdpSyncRepository))->submit($sync, $client, pollEvents: false);
+                parse_str($history[2]['request']->getUri()->getQuery(), $retryQuery);
+
+                assertSameValue(987654323, (int) $submitted->superpdp_invoice_id, 'The guarded retry should retain successful provider evidence.');
+                assertSameValue(true, $submitted->metadata['submission']['provider_pre_check_bypassed'], 'Evidence should disclose the provider workaround.');
+                assertSameValue(3, count($history), 'The workaround should perform one failed pre-check, one live directory check, and one retry.');
+                assertSameValue('true', $retryQuery['disable_pre_check'] ?? null, 'Only the guarded retry should disable the provider pre-check.');
+            });
+        } finally {
+            @unlink($path);
+        }
+    },
+
+    'does not bypass the provider recipient pre-check for an inactive directory address' => function (): void {
+        $path = submissionTestArtifact('<?xml version="1.0"?><Invoice/>');
+
+        try {
+            submissionTestWithRolledBackDatabase(function () use ($path): void {
+                $sync = submissionTestReadySync($path, 'cii');
+                $metadata = $sync->metadata;
+                $metadata['prepared']['buyer_electronic_address'] = '0225:123456789_INACTIVE';
+                $sync->forceFill(['metadata' => $metadata])->save();
+                $history = [];
+                $client = submissionTestClient([
+                    new Response(400, ['Content-Type' => 'application/json'], json_encode([
+                        'message' => 'pre-check: receiver address <0225:123456789_inactive> does not exist in peppol directory',
+                    ], JSON_THROW_ON_ERROR)),
+                    new Response(200, ['Content-Type' => 'application/json'], json_encode([
+                        'data' => [[
+                            'identifier' => '0225:123456789_INACTIVE',
+                            'is_active' => false,
+                        ]],
+                    ], JSON_THROW_ON_ERROR)),
+                ], $history);
+
+                try {
+                    (new SuperPdpOutgoingSubmissionService(new SuperPdpSyncRepository))->submit($sync, $client, pollEvents: false);
+                } catch (SuperPdpHttpException) {
+                    assertSameValue(2, count($history), 'Inactive routing must stop after the failed pre-check and live directory verification.');
+                    assertSameValue(null, $sync->fresh()->superpdp_invoice_id, 'Inactive routing must not create a remote invoice.');
+
+                    return;
+                }
+
+                throw new RuntimeException('Expected inactive directory routing to remain blocked.');
             });
         } finally {
             @unlink($path);

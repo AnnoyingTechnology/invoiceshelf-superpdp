@@ -39,16 +39,31 @@ class SuperPdpManualOperationsService
         ];
     }
 
-    public function checkOutgoing(int $companyId, int $invoiceId, ?string $businessProcessType = null): array
-    {
+    public function checkOutgoing(
+        int $companyId,
+        int $invoiceId,
+        ?string $businessProcessType = null,
+        ?string $buyerElectronicAddress = null,
+    ): array {
         $this->assertSelectedCompany($companyId);
         $invoice = $this->invoice($companyId, $invoiceId);
         $issues = $this->mapper->validateForEn16931($invoice, $businessProcessType);
+        $recipientDirectory = null;
+
+        if ($issues === []) {
+            $recipientDirectory = $this->preparationService->recipientDirectoryStatus(
+                $invoice,
+                $businessProcessType,
+                $buyerElectronicAddress,
+            );
+            $issues = array_merge($issues, $recipientDirectory['issues']);
+        }
 
         return [
             'invoice' => $this->outgoingRow($invoice, $this->syncForInvoice($companyId, $invoiceId)),
             'valid' => $issues === [],
             'issues' => $issues,
+            'recipient_directory' => $recipientDirectory,
             'checked_at' => now()->toIso8601String(),
         ];
     }
@@ -58,12 +73,19 @@ class SuperPdpManualOperationsService
         int $invoiceId,
         string $format,
         ?string $businessProcessType = null,
+        ?string $buyerElectronicAddress = null,
     ): array {
         $this->assertRemoteOperationReady($companyId);
         $invoice = $this->invoice($companyId, $invoiceId);
         $this->verifiedRemoteCompany();
         try {
-            $sync = $this->preparationService->prepare($invoice, $format, 'manual', $businessProcessType);
+            $sync = $this->preparationService->prepare(
+                $invoice,
+                $format,
+                'manual',
+                $businessProcessType,
+                $buyerElectronicAddress,
+            );
         } catch (Throwable $e) {
             $sync = $this->syncForInvoice($companyId, $invoiceId);
 
@@ -238,6 +260,12 @@ class SuperPdpManualOperationsService
             'status_codes' => array_values($sync->status_codes ?? []),
             'last_error' => $sync->last_error ? Str::limit($sync->last_error, 500) : null,
             'submitted_at' => $sync->submitted_at?->toIso8601String(),
+            'recipient_address' => $sync->direction === 'out'
+                ? ($metadata['prepared']['buyer_electronic_address'] ?? null)
+                : null,
+            'submission' => [
+                'provider_pre_check_bypassed' => (bool) ($metadata['submission']['provider_pre_check_bypassed'] ?? false),
+            ],
             'last_synced_at' => $sync->last_synced_at?->toIso8601String(),
             'updated_at' => $sync->updated_at?->toIso8601String(),
             'summary' => $this->safeIncomingSummary($summary),
@@ -613,8 +641,15 @@ class SuperPdpManualOperationsService
 
     private function safeFailureMessage(Throwable $e): string
     {
-        return $e instanceof SuperPdpHttpException
-            ? 'SUPER PDP returned HTTP '.$e->status.'.'
-            : Str::limit($e->getMessage(), 1000);
+        if (! $e instanceof SuperPdpHttpException) {
+            return Str::limit($e->getMessage(), 1000);
+        }
+
+        $body = json_decode($e->responseBody, true);
+        $message = is_array($body) && is_string($body['message'] ?? null) ? trim($body['message']) : '';
+
+        return str_starts_with($message, 'pre-check:')
+            ? Str::limit($message, 1000)
+            : 'SUPER PDP returned HTTP '.$e->status.'.';
     }
 }
