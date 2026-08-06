@@ -44,9 +44,9 @@ plus the outgoing/incoming controls.
 
 ## Production posture
 
-The exact `v0.3.3` release ZIP was installed atomically in production on
-2026-08-06, with the previous module directory retained as
-`Modules/SuperPdp.v0.3.2-backup-20260806-pre-v0.3.3`. Earlier deployment backups
+The exact `v0.3.4` release ZIP was installed atomically in production on
+2026-08-06, with `v0.3.3` retained as
+`Modules/SuperPdp.v0.3.3-backup-20260806-pre-v0.3.4`. Earlier deployment backups
 are also retained. There were no new migrations. The deployment cleared
 InvoiceShelf caches as the domain user and reloaded PHP-FPM.
 
@@ -87,7 +87,7 @@ directory address while `v0.3.3` had prepared the bare SIREN address. The local
 row is `submission_failed` with no provider invoice ID or submission timestamp,
 so no successful production submission occurred.
 
-The `v0.3.4` candidate resolves the live directory during both check and
+The deployed `v0.3.4` resolves the live directory during both check and
 preparation. It automatically selects only deterministic addresses, exposes a
 selector for multiple active suffixes, and blocks missing or inactive entries.
 Sandbox contract testing also reproduced a SUPER PDP bug that lowercases a valid
@@ -96,6 +96,14 @@ validated synthetic UBL invoice was accepted in sandbox with a durable ID and
 `api:uploaded` when using the documented `disable_pre_check` path. Production
 code uses that path only after the exact lowercase rejection and a fresh exact
 active-directory match; all other errors fail closed.
+
+After the `v0.3.4` deployment, invoice `93` was prepared once more as `S1` using
+the sole active suffixed recipient returned by the live directory. SUPER PDP
+conversion and validation passed, both local hashes verify, and a submission
+dry-run finds the one expected ready artifact. The row is `ready_to_submit` with
+no provider invoice ID or submission timestamp. This deployment and preparation
+did not submit the invoice; a fresh explicit **Send** confirmation remains
+required.
 
 On 2026-08-06 the first authenticated browser bootstrap after deployment
 returned HTTP 500 before the SUPER PDP screen could load. Two production faults
@@ -130,11 +138,15 @@ The final `v0.3.2` patch passed the same matrix and package checks:
 The `v0.3.3` preparation-contract release passed the same matrix with 52 module
 tests and the reproducible package/private-artifact checks:
 <https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31080541984>.
+The `v0.3.4` recipient-routing release passed the same matrix with 59 module
+tests, native-asset reproduction, secret scanning, and ZIP verification:
+<https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31082540797>.
 
 ## Operational next steps
 
 1. the owner hard-refreshes **Settings → SUPER PDP**, confirms **Services (S1)**,
-   and opens **Evidence** for invoice `93`;
+   and opens **Evidence** for invoice `93`; the recipient must be the active
+   suffixed directory address and the local state must be `ready_to_submit`;
 2. use **Check invoice** freely; it performs local validation and a read-only
    public-directory lookup;
 3. review and configure the seller's real PMT, PMD, and AAB wording before

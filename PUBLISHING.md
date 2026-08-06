@@ -35,7 +35,7 @@ Do not advertise InvoiceShelf 3.x support from the same artifact yet.
 - Authentication: every self-hosted installation brings its own SUPER PDP API
   client; no publisher credential is shared.
 - Production automation remains disabled by default. An authorized staged pilot
-  now has the exact `v0.3.3` artifact installed with all scheduled and automatic
+  now has the exact `v0.3.4` artifact installed with all scheduled and automatic
   actions off; general production support is not claimed until the pilot
   completes.
 - The native interface is required in every production candidate; CLI and JSON
