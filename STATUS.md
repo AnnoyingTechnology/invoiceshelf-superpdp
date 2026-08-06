@@ -44,9 +44,9 @@ plus the outgoing/incoming controls.
 
 ## Production posture
 
-The exact `v0.3.4` release ZIP was installed atomically in production on
-2026-08-06, with `v0.3.3` retained as
-`Modules/SuperPdp.v0.3.3-backup-20260806-pre-v0.3.4`. Earlier deployment backups
+The exact `v0.3.5` release ZIP was installed atomically in production on
+2026-08-06, with `v0.3.4` retained as
+`Modules/SuperPdp.v0.3.4-backup-20260806-pre-v0.3.5`. Earlier deployment backups
 are also retained. There were no new migrations. The deployment cleared
 InvoiceShelf caches as the domain user and reloaded PHP-FPM.
 
@@ -112,7 +112,7 @@ submission timestamp. Provider events progressed through submitted, sent,
 received, and made-available French statuses, with PPF validation and Flow 1
 events. This is the first production invoice deliberately sent by the module.
 
-The `v0.3.5` candidate corrects a separate Factur-X presentation regression.
+The deployed `v0.3.5` corrects a separate Factur-X presentation regression.
 Outgoing Factur-X now uses the exact persisted InvoiceShelf PDF when available,
 otherwise the normal InvoiceShelf rendering, as the multipart visual source.
 The source PDF is stored, hashed, and downloadable alongside the resulting
@@ -120,6 +120,11 @@ hybrid document. JSON-only Factur-X conversion is rejected. A synthetic branded
 sandbox contract test returned a provider-valid Factur-X with identical pixels,
 the same extracted text, and an embedded `factur-x.xml`; it did not submit an
 invoice.
+
+After deployment, the new PDF-source service rendered invoice `93` in memory as
+a clean, hash-verifiable InvoiceShelf PDF using its configured template. The
+existing submitted synchronization row, provider ID, and submission timestamp
+remained unchanged. This check did not prepare, convert, or submit anything.
 
 On 2026-08-06 the first authenticated browser bootstrap after deployment
 returned HTTP 500 before the SUPER PDP screen could load. Two production faults
@@ -157,6 +162,9 @@ tests and the reproducible package/private-artifact checks:
 The `v0.3.4` recipient-routing release passed the same matrix with 59 module
 tests, native-asset reproduction, secret scanning, and ZIP verification:
 <https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31082540797>.
+The `v0.3.5` Factur-X presentation release passed the same matrix with 64 module
+tests and the same formatting, native-asset, secret, and package checks:
+<https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31089200620>.
 
 ## Operational next steps
 
