@@ -35,6 +35,11 @@
       Switch to the InvoiceShelf company configured for SUPER PDP.
     </div>
 
+    <div v-if="dashboard && !configuration.french_legal_notes_configured" class="spdp-alert spdp-alert-warning">
+      French recovery-cost, late-payment, and early-payment-discount notes are not configured. Invoice checks will
+      remain blocked until the three server-side notes are set.
+    </div>
+
     <div v-if="dashboard && !configuration.enabled" class="spdp-alert spdp-alert-info">
       <strong>Manual processing is paused.</strong> Connection checks remain available, but send and receive actions
       require <code>SUPERPDP_ENABLED=true</code>. Scheduling can remain disabled.
@@ -72,6 +77,7 @@
             <li><span>Automatic Expense import</span><strong>{{ enabledDisabled(configuration.incoming_auto_import) }}</strong></li>
             <li><span>Selected company scope</span><strong>{{ companyScopeLabel }}</strong></li>
             <li><span>Outgoing format</span><strong>{{ configuration.outgoing_format || 'cii' }}</strong></li>
+            <li><span>Default billing framework</span><strong>{{ configuration.business_process_type || 'Not configured' }}</strong></li>
           </ul>
           <p class="spdp-footnote">Manual actions do not require the Laravel scheduler. Every submission remains explicit.</p>
         </article>
@@ -83,14 +89,25 @@
             <h3>Send an InvoiceShelf invoice</h3>
             <p>Check locally, prepare and validate with SUPER PDP, review the artifact, then submit explicitly.</p>
           </div>
-          <label class="spdp-inline-field">
-            <span>Artifact format</span>
-            <select v-model="outgoingFormat">
-              <option value="cii">CII XML</option>
-              <option value="ubl">UBL XML</option>
-              <option value="factur-x">Factur-X PDF</option>
-            </select>
-          </label>
+          <div class="spdp-workflow-options">
+            <label class="spdp-inline-field">
+              <span>Billing framework</span>
+              <select v-model="businessProcessType" @change="clearChecks">
+                <option value="">Choose…</option>
+                <option value="S1">Services (S1)</option>
+                <option value="B1">Goods (B1)</option>
+                <option value="M1">Mixed (M1)</option>
+              </select>
+            </label>
+            <label class="spdp-inline-field">
+              <span>Artifact format</span>
+              <select v-model="outgoingFormat">
+                <option value="cii">CII XML</option>
+                <option value="ubl">UBL XML</option>
+                <option value="factur-x">Factur-X PDF</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div v-if="manualError" class="spdp-inline-error">{{ manualError }}</div>
@@ -127,7 +144,7 @@
                     </button>
                     <button
                       class="spdp-link-button"
-                      :disabled="!remoteActionsReady || busy(`prepare-${invoice.id}`) || alreadySubmitted(invoice.sync)"
+                      :disabled="!remoteActionsReady || !businessProcessType || busy(`prepare-${invoice.id}`) || alreadySubmitted(invoice.sync)"
                       @click="prepareInvoice(invoice)"
                     >
                       {{ busy(`prepare-${invoice.id}`) ? 'Preparing…' : 'Prepare & validate' }}
@@ -400,7 +417,8 @@ const manualError = ref('')
 const incomingError = ref('')
 const incomingPreview = ref([])
 const incomingCheckedAt = ref(null)
-const outgoingFormat = ref('cii')
+const outgoingFormat = ref('')
+const businessProcessType = ref('')
 const activeOperations = reactive({})
 const checks = reactive({})
 const filters = reactive({ direction: '', status: '' })
@@ -447,6 +465,7 @@ async function loadDashboard(includeRemote) {
     })
     dashboard.value = response.data
     if (!outgoingFormat.value) outgoingFormat.value = response.data?.health?.configuration?.outgoing_format || 'cii'
+    if (!businessProcessType.value) businessProcessType.value = response.data?.health?.configuration?.business_process_type || ''
   } catch (requestError) {
     error.value = messageFor(requestError)
   } finally {
@@ -472,7 +491,9 @@ async function loadManual() {
 
 async function checkInvoice(invoice) {
   await runOperation(`check-${invoice.id}`, async () => {
-    const response = await window.axios.post(`/api/v1/superpdp/outgoing/${invoice.id}/check`)
+    const response = await window.axios.post(`/api/v1/superpdp/outgoing/${invoice.id}/check`, {
+      business_process_type: businessProcessType.value || null,
+    })
     checks[invoice.id] = response.data
   }, (message) => { manualError.value = message })
 }
@@ -480,7 +501,10 @@ async function checkInvoice(invoice) {
 async function prepareInvoice(invoice) {
   if (!window.confirm(`Transmit ${invoice.invoice_number} to SUPER PDP for conversion and validation? This does not submit it.`)) return
   await runOperation(`prepare-${invoice.id}`, async () => {
-    const response = await window.axios.post(`/api/v1/superpdp/outgoing/${invoice.id}/prepare`, { format: outgoingFormat.value })
+    const response = await window.axios.post(`/api/v1/superpdp/outgoing/${invoice.id}/prepare`, {
+      format: outgoingFormat.value,
+      business_process_type: businessProcessType.value || null,
+    })
     evidenceError.value = ''
     evidence.value = response.data
     await Promise.all([loadManual(), loadDashboard(false)])
@@ -599,6 +623,7 @@ async function runOperation(key, operation, onError) {
 }
 
 function closeEvidence() { evidence.value = null; evidenceError.value = '' }
+function clearChecks() { Object.keys(checks).forEach((key) => { delete checks[key] }) }
 function busy(key) { return Boolean(activeOperations[key]) }
 function canSubmit(sync) { return sync && ['ready_to_submit', 'submission_failed'].includes(sync.status) && !alreadySubmitted(sync) }
 function alreadySubmitted(sync) { return Boolean(sync?.superpdp_invoice_id || sync?.submitted_at) }
@@ -633,7 +658,12 @@ function validationLabel(validation) {
   return validation.passed ? `Passed ${formatDate(validation.validated_at)}` : `Failed ${formatDate(validation.validated_at)}`
 }
 function messageFor(errorValue) {
-  return errorValue.response?.data?.message || errorValue.message || 'Unexpected request failure.'
+  const data = errorValue.response?.data
+  const message = data?.message || errorValue.message || 'Unexpected request failure.'
+  const issues = Array.isArray(data?.issues)
+    ? data.issues.map((issue) => issue?.message || issue).filter(Boolean)
+    : []
+  return issues.length ? `${message} ${issues.join(' ')}` : message
 }
 
 onMounted(async () => {
@@ -648,6 +678,7 @@ onMounted(async () => {
 .spdp-heading p { color: #6b7280; margin: 0; }
 .spdp-kicker { color: #6366f1 !important; font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .spdp-actions, .spdp-row-actions, .spdp-modal-actions { display: flex; flex-wrap: wrap; gap: .625rem; }
+.spdp-workflow-options { align-items: flex-end; display: flex; flex-wrap: wrap; gap: .75rem; }
 .spdp-button { background: #5851d8; border: 1px solid transparent; border-radius: .375rem; color: #fff; cursor: pointer; font-size: .875rem; font-weight: 600; padding: .625rem .9rem; }
 .spdp-button:hover { background: #4942c3; }
 .spdp-button:disabled, .spdp-link-button:disabled { cursor: not-allowed; opacity: .5; }

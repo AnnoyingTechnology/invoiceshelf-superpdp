@@ -81,6 +81,7 @@ try {
     'Connection',
     'Processing controls',
     'Send an InvoiceShelf invoice',
+    'Billing framework',
     'Receive supplier invoices',
     'Check for incoming',
     'Received invoice inbox',

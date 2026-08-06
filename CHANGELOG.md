@@ -5,6 +5,24 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-08-06
+
+### Added
+
+- add a manual goods/services/mixed billing-framework selector and use the same
+  value for local preflight and provider preparation;
+- expose actionable SUPER PDP HTTP 400 validation rules in the authenticated
+  operator interface.
+
+### Fixed
+
+- include the VAT-total currency, French billing mode, delivery-date fallback,
+  and configured PMT/PMD/AAB notes required by SUPER PDP conversion;
+- make the local EN16931 check fail when the provider-required billing mode or
+  legal notes are missing, instead of incorrectly reporting the invoice ready;
+- omit the optional payment-instructions group while SUPER PDP's documented
+  payment-account JSON structure converts to an invalid empty BT-84.
+
 ## [0.3.2] - 2026-08-05
 
 ### Fixed
@@ -132,7 +150,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.2...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.3...HEAD
+[0.3.3]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.2.2...v0.3.0

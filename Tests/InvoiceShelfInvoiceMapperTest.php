@@ -17,7 +17,10 @@ function mapperFixture(array $overrides = []): Invoice
         'superpdp.company_number' => '123456789',
         'superpdp.seller_electronic_address_value' => '123456789',
         'superpdp.seller_electronic_address_scheme' => '0225',
-        'superpdp.default_payment_means_code' => '30',
+        'superpdp.business_process_type' => 'S1',
+        'superpdp.recovery_costs_note' => 'Recovery costs are EUR 40.',
+        'superpdp.late_payment_penalties_note' => 'Late-payment penalties apply.',
+        'superpdp.early_payment_discount_note' => 'No discount for early payment.',
         'superpdp.zero_vat_category' => 'Z',
         'superpdp.vat_exemption_reason' => null,
     ]);
@@ -141,7 +144,12 @@ return [
         assertSameValue('EUR', $payload['currency_code'], 'Currency should map.');
         assertSameValue('100.00', $payload['totals']['total_without_vat'], 'Subtotal should map in major units.');
         assertSameValue('20.00', $payload['totals']['total_vat_amount']['value'], 'VAT total should map in major units.');
+        assertSameValue('EUR', $payload['totals']['total_vat_amount']['currency_code'], 'VAT total should carry its currency.');
         assertSameValue('120.00', $payload['totals']['total_with_vat'], 'Total should map in major units.');
+        assertSameValue('S1', $payload['process_control']['business_process_type'], 'Configured French billing framework should map.');
+        assertSameValue('2026-07-08', $payload['delivery_information']['delivery_date'], 'Invoice date should be the delivery-date fallback.');
+        assertSameValue(['PMT', 'PMD', 'AAB'], array_column($payload['notes'], 'subject_code'), 'French legal notes should use their required subject codes.');
+        assertTrue(! array_key_exists('payment_instructions', $payload), 'An incomplete payment account must not be generated.');
         assertSameValue('FR00123456789', $payload['seller']['vat_identifier'], 'Seller VAT id should map.');
         assertSameValue('987654321', $payload['buyer']['legal_registration_identifier']['value'], 'Buyer SIREN/SIRET should map.');
         assertSameValue('S', $payload['vat_break_down'][0]['vat_category_code'], 'VAT-bearing invoice should use standard VAT category.');
@@ -255,5 +263,28 @@ return [
         ]));
 
         assertTrue(in_array('invoice.lines.1.vat_information', issuePaths($issues), true), 'Multiple taxes per line should be reported.');
+    },
+
+    'manual billing framework overrides the configured default' => function (): void {
+        $payload = (new InvoiceShelfInvoiceMapper)->mapToEn16931(mapperFixture(), 'M1');
+
+        assertSameValue('M1', $payload['process_control']['business_process_type'], 'Manual preparation should retain its selected billing framework.');
+    },
+
+    'reports missing French billing framework and legal notes before conversion' => function (): void {
+        $invoice = mapperFixture();
+        config([
+            'superpdp.business_process_type' => null,
+            'superpdp.recovery_costs_note' => null,
+            'superpdp.late_payment_penalties_note' => '',
+            'superpdp.early_payment_discount_note' => null,
+        ]);
+
+        $paths = issuePaths((new InvoiceShelfInvoiceMapper)->validateForEn16931($invoice));
+
+        assertTrue(in_array('process_control.business_process_type', $paths, true), 'Missing billing framework should fail the local check.');
+        assertTrue(in_array('notes.PMT', $paths, true), 'Missing recovery-cost note should fail the local check.');
+        assertTrue(in_array('notes.PMD', $paths, true), 'Missing late-payment note should fail the local check.');
+        assertTrue(in_array('notes.AAB', $paths, true), 'Missing early-payment note should fail the local check.');
     },
 ];

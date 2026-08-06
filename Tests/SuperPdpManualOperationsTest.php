@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
+use Modules\SuperPdp\Exceptions\SuperPdpHttpException;
+use Modules\SuperPdp\Http\Controllers\SuperPdpManualOperationsController;
 use Modules\SuperPdp\Services\InvoiceShelfInvoiceMapper;
 use Modules\SuperPdp\Services\SuperPdpAccountGuard;
 use Modules\SuperPdp\Services\SuperPdpArtifactStore;
@@ -390,6 +392,25 @@ return [
                 File::deleteDirectory($directory);
             }
         });
+    },
+
+    'manual API returns actionable provider validation rules without XML paths' => function (): void {
+        $providerMessage = implode("\n", [
+            '[BR-CO-15]-Invoice totals are inconsistent. at /*:CrossIndustryInvoice[1]/*:Totals[1]',
+            'BR-FR-05/BT-22 : La mention PMT est absente. at /*:CrossIndustryInvoice[1]/*:Document[1]',
+        ]);
+        $exception = new SuperPdpHttpException(400, json_encode([
+            'http_status_code' => 400,
+            'message' => $providerMessage,
+        ], JSON_THROW_ON_ERROR));
+        $method = new ReflectionMethod(SuperPdpManualOperationsController::class, 'error');
+        $response = $method->invoke(new SuperPdpManualOperationsController, $exception, 'Fallback');
+        $payload = $response->getData(true);
+
+        assertSameValue(422, $response->getStatusCode(), 'Provider invoice rejection should be an actionable validation response.');
+        assertSameValue(2, count($payload['issues']), 'Each provider validation rule should be returned.');
+        assertTrue(str_contains($payload['issues'][0]['message'], 'BR-CO-15'), 'Provider rule code should be retained.');
+        assertTrue(! str_contains(json_encode($payload, JSON_THROW_ON_ERROR), 'CrossIndustryInvoice'), 'Internal XML paths should not be exposed in the interface.');
     },
 
     'manual API uses InvoiceShelf authentication and selected-company ownership' => function (): void {

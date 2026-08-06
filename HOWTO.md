@@ -14,6 +14,10 @@ SUPERPDP_AUTOMATION_ENABLED=false
 SUPERPDP_AUTO_SUBMIT=false
 SUPERPDP_INCOMING_AUTO_IMPORT=false
 SUPERPDP_ALLOW_PRODUCTION_AUTOMATION=false
+SUPERPDP_BUSINESS_PROCESS_TYPE=S1
+SUPERPDP_RECOVERY_COSTS_NOTE="<approved recovery-cost wording>"
+SUPERPDP_LATE_PAYMENT_PENALTIES_NOTE="<approved late-payment wording>"
+SUPERPDP_EARLY_PAYMENT_DISCOUNT_NOTE="<approved discount or no-discount wording>"
 ```
 
 After changing server variables, clear InvoiceShelf's cached configuration and
@@ -44,6 +48,9 @@ Before sending or receiving:
 7. Confirm the recipient is reachable through the French electronic-invoicing
    directory before sending, and confirm the seller is designated for reception
    before expecting supplier invoices.
+8. Configure the three legal notes from the seller's actual terms. They are
+   included in the electronic invoice and must be reviewed as commercial/legal
+   content, especially the late-payment rate and any early-payment discount.
 
 ## Send one invoice manually
 
@@ -52,11 +59,12 @@ Before sending or receiving:
 Create the invoice normally and put it in `SENT`, `VIEWED`, or `COMPLETED` state.
 It then appears under **Send an InvoiceShelf invoice**.
 
-Click **Check invoice**. This check is local-only: it does not call SUPER PDP,
+Choose **Goods (B1)**, **Services (S1)**, or **Mixed (M1)**, then click **Check
+invoice**. This check is local-only: it does not call SUPER PDP,
 write an artifact, create a synchronization row, or submit anything. Fix every
 reported item in InvoiceShelf before continuing. Typical failures are a missing
-buyer SIREN/SIRET, incomplete address, inconsistent totals, or an invoice-level
-VAT allocation that cannot be mapped reliably.
+buyer SIREN/SIRET, incomplete address, inconsistent totals, missing French
+legal notes, or an invoice-level VAT allocation that cannot be mapped reliably.
 
 ### 2. Prepare and validate
 
@@ -66,6 +74,8 @@ confirm the prompt.
 This explicit action:
 
 - maps the current InvoiceShelf invoice to EN16931 JSON;
+- records the selected French billing framework and the configured PMT, PMD,
+  and AAB legal notes;
 - stores the EN16931 artifact privately;
 - sends the data to SUPER PDP for conversion and validation;
 - stores and hashes the converted artifact;
@@ -73,6 +83,14 @@ This explicit action:
 
 It does **not** submit the invoice. A successful result is
 `ready_to_submit`. A validation failure is not sendable.
+
+InvoiceShelf does not expose a structured service/delivery date in this mapping,
+so the invoice issue date is used as the delivery-date fallback. Confirm it is
+appropriate for the invoice before submission. SUPER PDP currently rejects the
+documented structured payment-account input during JSON conversion; the module
+therefore omits that optional electronic group rather than generating an invalid
+BT-84. Verify the reviewed commercial document still carries the intended
+payment instructions.
 
 ### 3. Review the artifact and evidence
 

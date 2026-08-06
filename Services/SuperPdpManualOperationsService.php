@@ -39,11 +39,11 @@ class SuperPdpManualOperationsService
         ];
     }
 
-    public function checkOutgoing(int $companyId, int $invoiceId): array
+    public function checkOutgoing(int $companyId, int $invoiceId, ?string $businessProcessType = null): array
     {
         $this->assertSelectedCompany($companyId);
         $invoice = $this->invoice($companyId, $invoiceId);
-        $issues = $this->mapper->validateForEn16931($invoice);
+        $issues = $this->mapper->validateForEn16931($invoice, $businessProcessType);
 
         return [
             'invoice' => $this->outgoingRow($invoice, $this->syncForInvoice($companyId, $invoiceId)),
@@ -53,13 +53,17 @@ class SuperPdpManualOperationsService
         ];
     }
 
-    public function prepareOutgoing(int $companyId, int $invoiceId, string $format): array
-    {
+    public function prepareOutgoing(
+        int $companyId,
+        int $invoiceId,
+        string $format,
+        ?string $businessProcessType = null,
+    ): array {
         $this->assertRemoteOperationReady($companyId);
         $invoice = $this->invoice($companyId, $invoiceId);
         $this->verifiedRemoteCompany();
         try {
-            $sync = $this->preparationService->prepare($invoice, $format, 'manual');
+            $sync = $this->preparationService->prepare($invoice, $format, 'manual', $businessProcessType);
         } catch (Throwable $e) {
             $sync = $this->syncForInvoice($companyId, $invoiceId);
 

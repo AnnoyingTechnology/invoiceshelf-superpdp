@@ -11,7 +11,8 @@ separate application and has no separate login.
 Manual outgoing operations now include:
 
 - selected-company listing of eligible InvoiceShelf invoices;
-- local-only structured EN16931 preflight;
+- local-only structured EN16931 preflight using the same French billing mode and
+  legal-note requirements as provider preparation;
 - explicit provider conversion and validation;
 - authenticated, hash-checked EN16931/converted-artifact downloads;
 - a separate submit action requiring the exact invoice number;
@@ -32,7 +33,7 @@ browser. All operational routes require InvoiceShelf authentication, selected
 company membership, and company ownership. Submission is serialized and becomes
 a no-op after durable success.
 
-The PHP suite has 49 passing tests. It covers authorization, company isolation,
+The PHP suite has 52 passing tests. It covers authorization, company isolation,
 metadata redaction, local-only discovery, selected receipt without accounting
 mutation, typed submission confirmation, duplicate-send prevention, artifact
 containment/integrity, explicit Expense ownership, and the existing protocol,
@@ -58,14 +59,19 @@ The production safety posture remains:
 - no SUPER PDP schedule registered;
 - no real invoice submission during rollout verification.
 
-Post-deployment checks found all 12 SUPER PDP routes, zero synchronization rows,
-zero failures, and no registered SUPER PDP schedule. The remote identity remains
-verified in production and matches the configured company number. The manual
-workspace loads 50 recent eligible outgoing candidates, four Expense categories,
-and one eligible Expense owner. A local-only check of InvoiceShelf invoice `93`
-still passes with zero mapping issues. The deployed asset contains the outgoing
-prepare/validate and incoming-discovery controls. The manual workspace also
-passes a production PHP 8.5 deprecation-to-exception check without warnings.
+Post-deployment checks found all 12 SUPER PDP routes and no registered SUPER PDP
+schedule. The remote identity remains verified in production and matches the
+configured company number. The manual workspace loads 50 recent eligible
+outgoing candidates, four Expense categories, and one eligible Expense owner.
+
+The first real preparation of InvoiceShelf invoice `93` exposed a gap in
+`v0.3.2`: its local check reported ready, but SUPER PDP rejected conversion. The
+provider required currency on the VAT-total amount, a French billing mode, and
+the PMT/PMD/AAB legal notes. Its converter also generated an invalid empty BT-84
+from the documented payment-account JSON shape. The `v0.3.3` candidate fixes the
+required mapping, omits that broken optional payment group, adds the billing-mode
+selector, and makes local preflight enforce the same requirements. No invoice
+was submitted by the failed preparation.
 
 On 2026-08-06 the first authenticated browser bootstrap after deployment
 returned HTTP 500 before the SUPER PDP screen could load. Two production faults
@@ -103,11 +109,13 @@ The final `v0.3.2` patch passed the same matrix and package checks:
 1. the owner refreshes **Settings → SUPER PDP** (a hard refresh may be needed
    for the newly deployed JavaScript) and visually confirms both workflow cards;
 2. use **Check invoice** freely; it remains local-only;
-3. treat **Prepare & validate**, **Receive documents**, **Import as Expense**,
+3. review and configure the seller's real PMT, PMD, and AAB wording before
+   submitting any prepared electronic invoice;
+4. treat **Prepare & validate**, **Receive documents**, **Import as Expense**,
    and **Send** as separate explicit production decisions;
-4. keep scheduler onboarding cutoffs on the future-automation list; they are not
+5. keep scheduler onboarding cutoffs on the future-automation list; they are not
    blockers for the requested manual workflow;
-5. move production to a PHP version supported by the installed InvoiceShelf
+6. move production to a PHP version supported by the installed InvoiceShelf
    dependency lock, preferably PHP 8.4, before treating PHP 8.5 compatibility as
    solved.
 

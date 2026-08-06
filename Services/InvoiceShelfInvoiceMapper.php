@@ -15,37 +15,43 @@ class InvoiceShelfInvoiceMapper
 {
     private const MONEY_TOLERANCE_MINOR_UNITS = 1;
 
-    public function mapToEn16931(Invoice $invoice): array
+    public function mapToEn16931(Invoice $invoice, ?string $businessProcessType = null): array
     {
         $this->loadInvoiceGraph($invoice);
 
-        $issues = $this->validateForEn16931($invoice);
+        $issues = $this->validateForEn16931($invoice, $businessProcessType);
 
         if ($issues !== []) {
             throw new SuperPdpMappingException($issues);
         }
 
         $currency = $invoice->currency;
+        $currencyCode = $currency?->code ?? 'EUR';
+        $businessProcessType = $this->businessProcessType($businessProcessType);
 
         return [
             'number' => $this->stringValue($invoice->invoice_number),
             'issue_date' => Carbon::parse($invoice->invoice_date)->toDateString(),
             'payment_due_date' => $invoice->due_date ? Carbon::parse($invoice->due_date)->toDateString() : null,
             'type_code' => 380,
-            'currency_code' => $currency?->code ?? 'EUR',
+            'currency_code' => $currencyCode,
             'process_control' => [
                 'specification_identifier' => 'urn:cen.eu:en16931:2017',
+                'business_process_type' => $businessProcessType,
             ],
+            'notes' => $this->legalNotes(),
             'seller' => $this->seller($invoice),
             'buyer' => $this->buyer($invoice),
-            'payment_instructions' => [
-                'payment_means_type_code' => config('superpdp.default_payment_means_code', '30'),
-                'remittance_information' => $this->stringValue($invoice->invoice_number),
+            'delivery_information' => [
+                'delivery_date' => Carbon::parse($invoice->invoice_date)->toDateString(),
             ],
             'totals' => [
                 'sum_invoice_lines_amount' => $this->money($this->sumLineNetAmount($invoice), $currency),
                 'total_without_vat' => $this->money($invoice->sub_total, $currency),
-                'total_vat_amount' => ['value' => $this->money($invoice->tax, $currency)],
+                'total_vat_amount' => [
+                    'value' => $this->money($invoice->tax, $currency),
+                    'currency_code' => $currencyCode,
+                ],
                 'total_with_vat' => $this->money($invoice->total, $currency),
                 'amount_due_for_payment' => $this->money($invoice->due_amount, $currency),
             ],
@@ -56,7 +62,7 @@ class InvoiceShelfInvoiceMapper
         ];
     }
 
-    public function validateForEn16931(Invoice $invoice): array
+    public function validateForEn16931(Invoice $invoice, ?string $businessProcessType = null): array
     {
         $this->loadInvoiceGraph($invoice);
 
@@ -66,6 +72,26 @@ class InvoiceShelfInvoiceMapper
         $customer = $invoice->customer;
         $sellerAddress = $company?->address;
         $buyerAddress = $customer?->billingAddress ?: $customer?->shippingAddress;
+        $businessProcessType = $this->businessProcessType($businessProcessType);
+
+        $this->requireText(
+            $issues,
+            'process_control.business_process_type',
+            $businessProcessType,
+            'Choose the French billing framework: goods (B1), services (S1), or mixed (M1).',
+        );
+
+        if ($businessProcessType !== '' && ! in_array($businessProcessType, config('superpdp.business_process_types', []), true)) {
+            $this->addIssue($issues, 'process_control.business_process_type', 'The French billing framework code is not supported.');
+        }
+
+        foreach ([
+            'notes.PMT' => [config('superpdp.recovery_costs_note'), 'Configure the recovery-cost note required on French invoices.'],
+            'notes.PMD' => [config('superpdp.late_payment_penalties_note'), 'Configure the late-payment penalties note required on French invoices.'],
+            'notes.AAB' => [config('superpdp.early_payment_discount_note'), 'Configure the early-payment discount note, or state that no discount applies.'],
+        ] as $path => [$value, $message]) {
+            $this->requireText($issues, $path, $value, $message);
+        }
 
         $this->requireText($issues, 'invoice.invoice_number', $invoice->invoice_number, 'Invoice number is required.');
         $this->requireText($issues, 'invoice.invoice_date', $invoice->invoice_date, 'Invoice issue date is required.');
@@ -120,6 +146,20 @@ class InvoiceShelfInvoiceMapper
         $this->validateVatConsistency($issues, $invoice);
 
         return $issues;
+    }
+
+    private function businessProcessType(?string $value): string
+    {
+        return strtoupper(trim($value ?? (string) config('superpdp.business_process_type', '')));
+    }
+
+    private function legalNotes(): array
+    {
+        return [
+            ['subject_code' => 'PMT', 'note' => trim((string) config('superpdp.recovery_costs_note'))],
+            ['subject_code' => 'PMD', 'note' => trim((string) config('superpdp.late_payment_penalties_note'))],
+            ['subject_code' => 'AAB', 'note' => trim((string) config('superpdp.early_payment_discount_note'))],
+        ];
     }
 
     private function seller(Invoice $invoice): array

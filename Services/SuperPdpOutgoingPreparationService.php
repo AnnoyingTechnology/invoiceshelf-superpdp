@@ -16,15 +16,19 @@ class SuperPdpOutgoingPreparationService
         private readonly SuperPdpValidationService $validationService,
     ) {}
 
-    public function prepare(Invoice $invoice, string $format, string $source = 'automation'): SuperPdpInvoiceSync
-    {
+    public function prepare(
+        Invoice $invoice,
+        string $format,
+        string $source = 'automation',
+        ?string $businessProcessType = null,
+    ): SuperPdpInvoiceSync {
         $this->assertConfiguredCompany($invoice);
 
         if (! in_array($format, ['cii', 'ubl', 'factur-x'], true)) {
             throw new RuntimeException('Unsupported automated outgoing format: '.$format);
         }
 
-        $payload = $this->mapper->mapToEn16931($invoice);
+        $payload = $this->mapper->mapToEn16931($invoice, $businessProcessType);
         $encoded = json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
         $payloadHash = hash('sha256', $encoded);
         $jsonContents = $encoded.PHP_EOL;
@@ -44,6 +48,7 @@ class SuperPdpOutgoingPreparationService
             metadata: [
                 'source' => $source,
                 'invoice_number' => $invoice->invoice_number,
+                'business_process_type' => $payload['process_control']['business_process_type'],
                 'json_path' => $jsonPath,
                 'json_artifact_hash' => hash('sha256', $jsonContents),
             ],

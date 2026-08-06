@@ -50,8 +50,11 @@ return [
                 );
 
                 $sync = $service->prepare($invoice, 'cii');
+                $prepared = json_decode(file_get_contents($sync->metadata['prepared']['json_path']), true, flags: JSON_THROW_ON_ERROR);
 
                 assertSameValue('is-77-920001', $sync->external_id, 'Automated external id should be stable per company and invoice.');
+                assertSameValue('S1', $prepared['process_control']['business_process_type'], 'Prepared artifact should include the configured billing framework.');
+                assertSameValue('EUR', $prepared['totals']['total_vat_amount']['currency_code'], 'Prepared VAT amount should retain its currency.');
                 assertSameValue('ready_to_submit', $sync->status, 'A valid converted artifact should be ready to submit.');
                 assertTrue(is_readable($sync->metadata['prepared']['json_path']), 'Prepared EN16931 JSON should be durable.');
                 assertTrue(is_readable($sync->metadata['converted']['artifact_path']), 'Converted artifact should be durable.');

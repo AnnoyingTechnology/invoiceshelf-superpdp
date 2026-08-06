@@ -8,7 +8,7 @@ state, scheduling, and migrations under `Modules/SuperPdp`; no InvoiceShelf core
 file is patched.
 
 The integration is implemented and exercised against the SUPER PDP sandbox,
-including a native InvoiceShelf operations screen. Version `v0.3.2` provides the
+including a native InvoiceShelf operations screen. Version `v0.3.3` provides the
 complete manual send/receive workflow while leaving scheduled
 processing and every automatic mutation independently disabled. No production
 invoice has been submitted by this implementation. Source and preview releases
@@ -106,6 +106,10 @@ SUPERPDP_CLIENT_SECRET=
 SUPERPDP_INVOICESHELF_COMPANY_ID=
 SUPERPDP_COMPANY_NUMBER_SCHEME=fr_siren
 SUPERPDP_COMPANY_NUMBER=
+SUPERPDP_BUSINESS_PROCESS_TYPE=S1
+SUPERPDP_RECOVERY_COSTS_NOTE=
+SUPERPDP_LATE_PAYMENT_PENALTIES_NOTE=
+SUPERPDP_EARLY_PAYMENT_DISCOUNT_NOTE=
 SUPERPDP_SELLER_ELECTRONIC_ADDRESS_SCHEME=0225
 SUPERPDP_SELLER_ELECTRONIC_ADDRESS_VALUE=
 QUEUE_CONNECTION=database
@@ -121,6 +125,13 @@ SIRET is normalized to its first nine digits; malformed values fail closed.
 `SUPERPDP_INVOICESHELF_COMPANY_ID` binds synchronization rows and the native
 operations screen to one InvoiceShelf company. It must be set before any remote
 manual operation, polling, or automation is enabled.
+
+The billing framework is selected per manual operation in the native screen:
+`B1` for goods, `S1` for services, or `M1` for a mixed invoice. The environment
+value is its default and is also used by optional automation. The three French
+legal-note values become invoice terms, so configure them from the seller's
+approved terms rather than copying generic wording. The local check fails when
+any of them is blank.
 
 After changing the environment:
 
@@ -148,7 +159,8 @@ environment checks, all automation gates, queue health, direction/status totals,
 recent synchronization rows, and truncated failure messages. It also provides
 the normal manual operating path:
 
-1. select an eligible InvoiceShelf invoice and run a local-only EN16931 check;
+1. select its goods, services, or mixed billing framework and run a local-only
+   EN16931 check;
 2. explicitly transmit it for conversion and validation, then download/review
    the generated EN16931 and CII/UBL/Factur-X artifacts;
 3. type the exact invoice number before the separately enabled **Send** action;
@@ -271,7 +283,7 @@ vendor/bin/pint --test Modules/SuperPdp
 composer validate Modules/SuperPdp/composer.json --no-check-publish
 ```
 
-The 49-test suite covers mapping and identifier compliance, conversion and validation,
+The 52-test suite covers mapping and identifier compliance, conversion and validation,
 artifact integrity, submission idempotency, retry state, incoming pagination,
 clean-PDF rejection, explicit Expense ownership and idempotency, queue dispatch,
 production gates, event ordering, manual read-only discovery, selected receive,
@@ -291,6 +303,11 @@ customer data.
 - The module polls; it does not expose a SUPER PDP webhook receiver.
 - Server environment changes remain outside the interface. Invoice submission
   and Expense import are deliberate, separately confirmed operator actions.
+- The SUPER PDP JSON-to-CII converter currently rejects its documented payment
+  account structure as an empty BT-84. Preparation therefore omits the optional
+  payment-instructions group instead of emitting an invalid account. Keep
+  payment details in the reviewed commercial invoice and re-enable structured
+  payment data only after a provider contract test passes.
 - Automatic Expense creation is intentionally opt-in and records the gross
   amount with the original invoice attached; richer tax-ledger posting is left
   to an explicit accounting design.

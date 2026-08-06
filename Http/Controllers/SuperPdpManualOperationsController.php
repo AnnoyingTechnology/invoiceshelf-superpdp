@@ -29,9 +29,12 @@ class SuperPdpManualOperationsController extends Controller
     public function check(Request $request, int $invoice, SuperPdpManualOperationsService $service): JsonResponse
     {
         $companyId = $this->ownerCompany($request);
+        $validated = $request->validate([
+            'business_process_type' => ['nullable', 'string', Rule::in(config('superpdp.business_process_types', []))],
+        ]);
 
         return $this->operation(
-            fn () => $service->checkOutgoing($companyId, $invoice),
+            fn () => $service->checkOutgoing($companyId, $invoice, $validated['business_process_type'] ?? null),
             'Could not check this InvoiceShelf invoice.',
         );
     }
@@ -41,10 +44,16 @@ class SuperPdpManualOperationsController extends Controller
         $companyId = $this->ownerCompany($request);
         $validated = $request->validate([
             'format' => ['required', Rule::in(['cii', 'ubl', 'factur-x'])],
+            'business_process_type' => ['nullable', 'string', Rule::in(config('superpdp.business_process_types', []))],
         ]);
 
         return $this->operation(
-            fn () => $service->prepareOutgoing($companyId, $invoice, $validated['format']),
+            fn () => $service->prepareOutgoing(
+                $companyId,
+                $invoice,
+                $validated['format'],
+                $validated['business_process_type'] ?? null,
+            ),
             'Could not prepare and validate this invoice.',
         );
     }
@@ -173,6 +182,13 @@ class SuperPdpManualOperationsController extends Controller
         }
 
         if ($e instanceof SuperPdpHttpException) {
+            if ($e->status === 400) {
+                return response()->json([
+                    'message' => 'SUPER PDP rejected the prepared invoice.',
+                    'issues' => $this->providerValidationIssues($e),
+                ], 422);
+            }
+
             return response()->json([
                 'message' => 'SUPER PDP returned HTTP '.$e->status.'. The operation was not reported as successful.',
             ], 502);
@@ -183,6 +199,24 @@ class SuperPdpManualOperationsController extends Controller
         }
 
         return response()->json(['message' => $fallback], 500);
+    }
+
+    private function providerValidationIssues(SuperPdpHttpException $e): array
+    {
+        $body = json_decode($e->responseBody, true);
+        $message = is_array($body) && is_string($body['message'] ?? null) ? $body['message'] : '';
+
+        return collect(preg_split('/\R/u', $message) ?: [])
+            ->map(fn (string $line) => trim($line))
+            ->filter(fn (string $line) => preg_match('/^(?:\[[A-Z0-9-]+\]|BR-[A-Z0-9-]+\/)/u', $line) === 1)
+            ->map(function (string $line): array {
+                $summary = preg_replace('/\s+at \/\*.*$/u', '', $line) ?: $line;
+
+                return ['path' => 'superpdp.validation', 'message' => mb_substr($summary, 0, 500)];
+            })
+            ->take(10)
+            ->values()
+            ->all();
     }
 
     private function isSafeOperationalMessage(string $message): bool

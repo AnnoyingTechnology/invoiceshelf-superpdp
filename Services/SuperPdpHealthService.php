@@ -35,6 +35,12 @@ class SuperPdpHealthService
                 'base_url' => config('superpdp.base_url'),
                 'queue' => config('superpdp.queue'),
                 'outgoing_format' => config('superpdp.outgoing_format'),
+                'business_process_type' => config('superpdp.business_process_type'),
+                'french_legal_notes_configured' => collect([
+                    config('superpdp.recovery_costs_note'),
+                    config('superpdp.late_payment_penalties_note'),
+                    config('superpdp.early_payment_discount_note'),
+                ])->every(fn ($note) => trim((string) $note) !== ''),
             ],
             'local' => $this->localState($companyId),
         ];
