@@ -188,6 +188,24 @@ Automatic Expense-import IDs in `.env` are not required for this manual path.
 Do not infer remote state from a blank local table. Use **Check for incoming** or
 **Refresh lifecycle** for an explicit provider read.
 
+### InvoiceShelf fails immediately after login
+
+If the admin shell loads but `GET /api/v1/bootstrap` returns HTTP 500, diagnose
+the InvoiceShelf bootstrap before investigating SUPER PDP routes. In particular:
+
+1. run `composer check-platform-reqs` and confirm the server PHP version is
+   supported by the installed InvoiceShelf dependency lock;
+2. check authenticated users for a null or invalid `currency_id` and reconcile
+   it with the selected company's configured currency;
+3. rerun the bootstrap path with deprecations treated as exceptions;
+4. do not work around a host-wide compatibility problem by weakening production
+   error handling or globally changing InvoiceShelf's User queries in the
+   module.
+
+On the current production baseline, PHP 8.5 is outside the locked dependency
+platform (`nette/schema` supports PHP 8.1–8.4). The preferred durable fix is PHP
+8.4 or a separately staged InvoiceShelf/dependency upgrade.
+
 ## Optional scheduled processing
 
 Scheduling is a separate operating mode, not a prerequisite for the manual

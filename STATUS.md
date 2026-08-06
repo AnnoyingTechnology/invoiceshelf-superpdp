@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-08-05
+Last updated: 2026-08-06
 
 ## Current position
 
@@ -67,6 +67,23 @@ still passes with zero mapping issues. The deployed asset contains the outgoing
 prepare/validate and incoming-discovery controls. The manual workspace also
 passes a production PHP 8.5 deprecation-to-exception check without warnings.
 
+On 2026-08-06 the first authenticated browser bootstrap after deployment
+returned HTTP 500 before the SUPER PDP screen could load. The owner account had
+a null `users.currency_id`; InvoiceShelf eagerly loads that nullable relation,
+and Laravel 11.37 raises PHP 8.5's null array-offset deprecation as an exception.
+The account was repaired to use the company's configured EUR currency (ID 3),
+all remaining users were checked, and the same bootstrap code path then returned
+HTTP 200 with deprecations escalated to exceptions. No invoice or synchronization
+data was changed.
+
+The host currently provides PHP 8.5.7 only. `composer check-platform-reqs`
+reports that the installed dependency lock is not PHP 8.5-compatible
+(`nette/schema` supports PHP 8.1–8.4), and the CLI exposes further dependency
+deprecations. The data repair restores this instance, but the durable host-level
+remediation is to run the locked InvoiceShelf application on PHP 8.4 or complete
+a separately tested InvoiceShelf/dependency upgrade. The module will not add a
+global User-model override for a host-runtime incompatibility.
+
 The release commit passed CI on InvoiceShelf 2.1.1/PHP 8.3 and InvoiceShelf
 2.4.2/PHP 8.4, including 49 module tests, formatting, native-asset reproduction,
 private-artifact scanning, and ZIP verification:
@@ -82,6 +99,9 @@ The final `v0.3.2` patch passed the same matrix and package checks:
 3. treat **Prepare & validate**, **Receive documents**, **Import as Expense**,
    and **Send** as separate explicit production decisions;
 4. keep scheduler onboarding cutoffs on the future-automation list; they are not
-   blockers for the requested manual workflow.
+   blockers for the requested manual workflow;
+5. move production to a PHP version supported by the installed InvoiceShelf
+   dependency lock, preferably PHP 8.4, before treating PHP 8.5 compatibility as
+   solved.
 
 No production invoice has been submitted by this implementation.
