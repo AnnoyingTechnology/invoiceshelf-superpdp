@@ -43,11 +43,11 @@ plus the outgoing/incoming controls.
 
 ## Production posture
 
-The exact `v0.3.2` release ZIP was installed atomically in production on
-2026-08-05, with the previous module directory retained as
-`Modules/SuperPdp.v0.3.2-backup-20260805`. Earlier `v0.3.0` and `v0.3.1`
-deployment backups are also retained. There were no new migrations. The
-deployment cleared InvoiceShelf caches and reloaded PHP-FPM.
+The exact `v0.3.3` release ZIP was installed atomically in production on
+2026-08-06, with the previous module directory retained as
+`Modules/SuperPdp.v0.3.2-backup-20260806-pre-v0.3.3`. Earlier deployment backups
+are also retained. There were no new migrations. The deployment cleared
+InvoiceShelf caches as the domain user and reloaded PHP-FPM.
 
 The production safety posture remains:
 
@@ -68,10 +68,17 @@ The first real preparation of InvoiceShelf invoice `93` exposed a gap in
 `v0.3.2`: its local check reported ready, but SUPER PDP rejected conversion. The
 provider required currency on the VAT-total amount, a French billing mode, and
 the PMT/PMD/AAB legal notes. Its converter also generated an invalid empty BT-84
-from the documented payment-account JSON shape. The `v0.3.3` candidate fixes the
+from the documented payment-account JSON shape. The deployed `v0.3.3` fixes the
 required mapping, omits that broken optional payment group, adds the billing-mode
-selector, and makes local preflight enforce the same requirements. No invoice
-was submitted by the failed preparation.
+selector, and makes local preflight enforce the same requirements.
+
+After deployment, invoice `93` was prepared again as a services invoice (`S1`).
+SUPER PDP converted the corrected EN16931 payload to CII and its validation
+passed. The synchronization row is `ready_to_submit`; both artifact hashes match,
+the previous failure is cleared, and the row has no provider invoice ID or
+submission timestamp. The operation did not submit the invoice. The configured
+legal-note wording remains an operator review item before the separate **Send**
+action.
 
 On 2026-08-06 the first authenticated browser bootstrap after deployment
 returned HTTP 500 before the SUPER PDP screen could load. Two production faults
@@ -103,11 +110,14 @@ private-artifact scanning, and ZIP verification:
 <https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31041006846>.
 The final `v0.3.2` patch passed the same matrix and package checks:
 <https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31041784545>.
+The `v0.3.3` preparation-contract release passed the same matrix with 52 module
+tests and the reproducible package/private-artifact checks:
+<https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/actions/runs/31080541984>.
 
 ## Operational next steps
 
-1. the owner refreshes **Settings → SUPER PDP** (a hard refresh may be needed
-   for the newly deployed JavaScript) and visually confirms both workflow cards;
+1. the owner hard-refreshes **Settings → SUPER PDP**, confirms **Services (S1)**,
+   and opens **Evidence** for invoice `93`;
 2. use **Check invoice** freely; it remains local-only;
 3. review and configure the seller's real PMT, PMD, and AAB wording before
    submitting any prepared electronic invoice;
