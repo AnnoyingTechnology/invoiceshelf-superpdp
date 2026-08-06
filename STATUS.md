@@ -68,21 +68,28 @@ prepare/validate and incoming-discovery controls. The manual workspace also
 passes a production PHP 8.5 deprecation-to-exception check without warnings.
 
 On 2026-08-06 the first authenticated browser bootstrap after deployment
-returned HTTP 500 before the SUPER PDP screen could load. The owner account had
-a null `users.currency_id`; InvoiceShelf eagerly loads that nullable relation,
-and Laravel 11.37 raises PHP 8.5's null array-offset deprecation as an exception.
-The account was repaired to use the company's configured EUR currency (ID 3),
-all remaining users were checked, and the same bootstrap code path then returned
-HTTP 200 with deprecations escalated to exceptions. No invoice or synchronization
-data was changed.
+returned HTTP 500 before the SUPER PDP screen could load. Two production faults
+were found. The owner account had a null `users.currency_id`; it was reconciled
+to the company's configured EUR currency (ID 3), and all remaining users were
+checked. More importantly, earlier root-run Artisan diagnostics had created a
+root-owned Laravel log and cache paths. The PHP-FPM domain user could neither
+write the cache nor log the resulting exception.
+
+Ownership of `storage` and `bootstrap/cache` was restored to the domain user,
+Laravel caches were cleared as that user, and PHP-FPM was restarted. A request
+replayed through nginx with the owner's exact active file session then returned
+HTTP 200. The domain pool's `error_reporting` was also restored from `E_ALL` to
+the production-compatible `E_ALL & ~E_DEPRECATED` while this unsupported PHP 8.5
+runtime remains in use. No invoice or synchronization data was changed.
 
 The host currently provides PHP 8.5.7 only. `composer check-platform-reqs`
 reports that the installed dependency lock is not PHP 8.5-compatible
 (`nette/schema` supports PHP 8.1–8.4), and the CLI exposes further dependency
-deprecations. The data repair restores this instance, but the durable host-level
-remediation is to run the locked InvoiceShelf application on PHP 8.4 or complete
-a separately tested InvoiceShelf/dependency upgrade. The module will not add a
-global User-model override for a host-runtime incompatibility.
+deprecations. The ownership and data repairs restore this instance, but the
+durable host-level remediation is to run the locked InvoiceShelf application on
+PHP 8.4 or complete a separately tested InvoiceShelf/dependency upgrade. The
+module will not add a global User-model override for a host-runtime
+incompatibility.
 
 The release commit passed CI on InvoiceShelf 2.1.1/PHP 8.3 and InvoiceShelf
 2.4.2/PHP 8.4, including 49 module tests, formatting, native-asset reproduction,

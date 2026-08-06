@@ -193,14 +193,28 @@ Do not infer remote state from a blank local table. Use **Check for incoming** o
 If the admin shell loads but `GET /api/v1/bootstrap` returns HTTP 500, diagnose
 the InvoiceShelf bootstrap before investigating SUPER PDP routes. In particular:
 
-1. run `composer check-platform-reqs` and confirm the server PHP version is
+1. verify that `storage` and `bootstrap/cache` are writable by the PHP-FPM domain
+   user, including files and nested cache directories;
+2. run all Artisan deployment and diagnostic commands as that domain user, not
+   as root, so newly generated logs, sessions, and caches remain writable;
+3. run `composer check-platform-reqs` and confirm the server PHP version is
    supported by the installed InvoiceShelf dependency lock;
-2. check authenticated users for a null or invalid `currency_id` and reconcile
+4. check authenticated users for a null or invalid `currency_id` and reconcile
    it with the selected company's configured currency;
-3. rerun the bootstrap path with deprecations treated as exceptions;
-4. do not work around a host-wide compatibility problem by weakening production
+5. replay the failing route through nginx with the actual authenticated session,
+   rather than relying only on a direct controller or CLI test;
+6. do not work around a host-wide compatibility problem by weakening production
    error handling or globally changing InvoiceShelf's User queries in the
    module.
+
+For the current host, the safe form is:
+
+```bash
+sudo -u accounting-julienarnaud-fr php artisan optimize:clear
+```
+
+After any root-level deployment operation, explicitly recheck ownership before
+reloading PHP-FPM.
 
 On the current production baseline, PHP 8.5 is outside the locked dependency
 platform (`nette/schema` supports PHP 8.1–8.4). The preferred durable fix is PHP
