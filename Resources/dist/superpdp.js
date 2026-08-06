@@ -1,8 +1,8 @@
-const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = window.Vue.createTextVNode, o = window.Vue.openBlock, i = window.Vue.createElementBlock, a = window.Vue.createCommentVNode, N = window.Vue.normalizeClass, M = window.Vue.vModelSelect, P = window.Vue.withDirectives, g = window.Vue.renderList, f = window.Vue.Fragment, Me = window.Vue.resolveComponent, K = window.Vue.withCtx, Le = window.Vue.createVNode, ie = window.Vue.createBlock, Ae = window.Vue.vModelText, ye = window.Vue.withModifiers, Fe = window.Vue.vShow, Te = { class: "spdp-page" }, Be = { class: "spdp-heading" }, Oe = { class: "spdp-actions" }, qe = ["disabled"], je = ["disabled"], ze = {
+const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = window.Vue.createTextVNode, o = window.Vue.openBlock, i = window.Vue.createElementBlock, a = window.Vue.createCommentVNode, N = window.Vue.normalizeClass, M = window.Vue.vModelSelect, P = window.Vue.withDirectives, g = window.Vue.renderList, f = window.Vue.Fragment, Me = window.Vue.resolveComponent, K = window.Vue.withCtx, Le = window.Vue.createVNode, ie = window.Vue.createBlock, Ae = window.Vue.vModelText, ye = window.Vue.withModifiers, Fe = window.Vue.vShow, Te = { class: "spdp-page" }, Be = { class: "spdp-heading" }, Oe = { class: "spdp-actions" }, qe = ["disabled"], je = ["disabled"], Xe = {
   key: 0,
   class: "spdp-alert spdp-alert-error",
   role: "alert"
-}, Xe = {
+}, ze = {
   key: 1,
   class: "spdp-alert spdp-alert-warning"
 }, Ge = {
@@ -32,7 +32,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
 }, ft = { class: "spdp-row-actions" }, kt = ["disabled", "onClick"], ht = ["disabled", "onClick"], wt = ["onClick"], St = ["onClick"], $t = { key: 0 }, Ct = {
   key: 1,
   class: "spdp-recipient-field"
-}, Pt = ["onUpdate:modelValue"], Et = ["value"], xt = { key: 2 }, It = { key: 0 }, Rt = { key: 1 }, Ut = { class: "spdp-card spdp-workflow-card" }, Dt = { class: "spdp-card-heading spdp-section-heading" }, Vt = ["disabled"], Nt = {
+}, Pt = ["onUpdate:modelValue"], Et = ["value"], xt = { key: 2 }, It = { key: 0 }, Rt = { key: 1 }, Dt = { class: "spdp-card spdp-workflow-card" }, Ut = { class: "spdp-card-heading spdp-section-heading" }, Vt = ["disabled"], Nt = {
   key: 0,
   class: "spdp-check-stamp"
 }, Mt = {
@@ -41,7 +41,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
 }, Lt = {
   key: 2,
   class: "spdp-incoming-preview"
-}, At = { class: "spdp-table-wrap" }, Ft = { class: "spdp-table" }, Tt = ["disabled", "onClick"], Bt = { class: "spdp-inbox-heading" }, Ot = { class: "spdp-import-defaults" }, qt = ["value"], jt = ["value"], zt = { class: "spdp-table-wrap" }, Xt = { class: "spdp-table spdp-operation-table" }, Gt = { key: 0 }, Ht = {
+}, At = { class: "spdp-table-wrap" }, Ft = { class: "spdp-table" }, Tt = ["disabled", "onClick"], Bt = { class: "spdp-inbox-heading" }, Ot = { class: "spdp-import-defaults" }, qt = ["value"], jt = ["value"], Xt = { class: "spdp-table-wrap" }, zt = { class: "spdp-table spdp-operation-table" }, Gt = { key: 0 }, Ht = {
   key: 1,
   class: "spdp-row-error"
 }, Jt = { class: "spdp-row-actions" }, Yt = ["onClick"], Kt = ["onClick"], Qt = ["onClick"], Wt = ["disabled", "onClick"], Zt = { key: 0 }, en = { class: "spdp-card spdp-activity-card" }, tn = { class: "spdp-card-heading spdp-activity-heading" }, nn = { class: "spdp-filters" }, sn = ["value"], ln = { class: "spdp-table-wrap" }, on = { class: "spdp-table" }, an = { key: 2 }, dn = { key: 3 }, un = {
@@ -73,7 +73,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
 }, xn = {
   key: 2,
   class: "spdp-validation-reports"
-}, In = { key: 0 }, Rn = { class: "spdp-row-actions spdp-evidence-actions" }, Un = ["onClick"], Dn = ["disabled"], Vn = {
+}, In = { key: 0 }, Rn = { class: "spdp-row-actions spdp-evidence-actions" }, Dn = ["onClick"], Un = ["disabled"], Vn = {
   key: 3,
   class: "spdp-events"
 }, Nn = {
@@ -82,7 +82,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
 }, E = window.Vue.computed, Mn = window.Vue.onMounted, T = window.Vue.reactive, p = window.Vue.ref, Ln = {
   __name: "SuperPdpSettings",
   setup(be) {
-    const _ = p(null), B = p(!0), Q = p(!1), H = p(""), O = p(!0), $ = p(""), L = p(""), W = p([]), Z = p(null), q = p(""), x = p(""), ee = T({}), y = T({}), j = T({}), A = T({ direction: "", status: "" }), h = T({ outgoing: [], incoming: [], import_options: { categories: [], creators: [] } }), k = T({ categoryId: null, creatorId: null }), w = p(null), I = p(""), z = p(""), d = p(null), S = p(""), m = E(() => _.value?.health || { configuration: {}, local: {} }), r = E(() => m.value.configuration || {}), J = E(() => _.value?.activity || { total: 0, rows: [] }), ge = E(() => Object.keys(m.value.local?.by_status || {}).sort()), ae = E(() => !!(r.value.enabled && r.value.credentials_configured && r.value.selected_company_matches_configuration)), de = E(() => !!(k.categoryId && k.creatorId && r.value.enabled)), ue = E(() => r.value.credentials_configured ? m.value.remote ? m.value.remote.reachable ? { label: m.value.remote.company?.env === "production" ? "Production connected" : "Sandbox connected", className: "spdp-badge-ok" } : { label: "Unreachable", className: "spdp-badge-danger" } : { label: "Not checked", className: "spdp-badge-muted" } : { label: "Not configured", className: "spdp-badge-warning" }), fe = E(() => r.value.invoiceshelf_company_configured ? r.value.selected_company_matches_configuration ? "Matched" : "Different company" : "Missing");
+    const _ = p(null), B = p(!0), Q = p(!1), H = p(""), O = p(!0), $ = p(""), L = p(""), W = p([]), Z = p(null), q = p(""), x = p(""), ee = T({}), y = T({}), j = T({}), A = T({ direction: "", status: "" }), h = T({ outgoing: [], incoming: [], import_options: { categories: [], creators: [] } }), k = T({ categoryId: null, creatorId: null }), w = p(null), I = p(""), X = p(""), d = p(null), S = p(""), m = E(() => _.value?.health || { configuration: {}, local: {} }), r = E(() => m.value.configuration || {}), J = E(() => _.value?.activity || { total: 0, rows: [] }), ge = E(() => Object.keys(m.value.local?.by_status || {}).sort()), ae = E(() => !!(r.value.enabled && r.value.credentials_configured && r.value.selected_company_matches_configuration)), de = E(() => !!(k.categoryId && k.creatorId && r.value.enabled)), ue = E(() => r.value.credentials_configured ? m.value.remote ? m.value.remote.reachable ? { label: m.value.remote.company?.env === "production" ? "Production connected" : "Sandbox connected", className: "spdp-badge-ok" } : { label: "Unreachable", className: "spdp-badge-danger" } : { label: "Not checked", className: "spdp-badge-muted" } : { label: "Not configured", className: "spdp-badge-warning" }), fe = E(() => r.value.invoiceshelf_company_configured ? r.value.selected_company_matches_configuration ? "Matched" : "Different company" : "Missing");
     async function re(s) {
       await Promise.all([C(s), R()]);
     }
@@ -111,7 +111,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
       }
     }
     async function ke(s) {
-      await U(`check-${s.id}`, async () => {
+      await D(`check-${s.id}`, async () => {
         const t = await window.axios.post(`/api/v1/superpdp/outgoing/${s.id}/check`, {
           business_process_type: x.value || null,
           buyer_electronic_address: j[s.id] || null
@@ -122,7 +122,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
       });
     }
     async function he(s) {
-      window.confirm(`Transmit ${s.invoice_number} to SUPER PDP for conversion and validation? This does not submit it.`) && await U(`prepare-${s.id}`, async () => {
+      window.confirm(`Transmit ${s.invoice_number} to SUPER PDP for conversion and validation? This does not submit it.`) && await D(`prepare-${s.id}`, async () => {
         const t = await window.axios.post(`/api/v1/superpdp/outgoing/${s.id}/prepare`, {
           format: q.value,
           business_process_type: x.value || null,
@@ -134,22 +134,22 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
       });
     }
     function we(s) {
-      w.value = s, I.value = "", z.value = "";
+      w.value = s, I.value = "", X.value = "";
     }
     function te() {
-      w.value = null, I.value = "", z.value = "";
+      w.value = null, I.value = "", X.value = "";
     }
     async function Se() {
       const s = w.value;
-      !s || I.value !== s.invoice_number || await U(`submit-${s.sync.id}`, async () => {
+      !s || I.value !== s.invoice_number || await D(`submit-${s.sync.id}`, async () => {
         const t = await window.axios.post(`/api/v1/superpdp/syncs/${s.sync.id}/submit`, { confirmation: I.value });
         S.value = "", d.value = t.data, te(), await Promise.all([R(), C(!1)]);
       }, (t) => {
-        z.value = t;
+        X.value = t;
       });
     }
     async function pe() {
-      L.value = "", await U("incoming-preview", async () => {
+      L.value = "", await D("incoming-preview", async () => {
         const s = await window.axios.get("/api/v1/superpdp/incoming/preview");
         W.value = s.data.rows, Z.value = s.data.checked_at;
       }, (s) => {
@@ -157,7 +157,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
       });
     }
     async function $e(s) {
-      window.confirm(`Receive and store the documents for SUPER PDP invoice #${s.id}? This does not create an Expense.`) && await U(`receive-${s.id}`, async () => {
+      window.confirm(`Receive and store the documents for SUPER PDP invoice #${s.id}? This does not create an Expense.`) && await D(`receive-${s.id}`, async () => {
         const t = await window.axios.post(`/api/v1/superpdp/incoming/${s.id}/receive`);
         S.value = "", d.value = t.data, await Promise.all([R(), pe(), C(!1)]);
       }, (t) => {
@@ -165,7 +165,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
       });
     }
     async function Ce(s) {
-      de.value && window.confirm(`Create one InvoiceShelf Expense from ${s.invoice_number || `remote invoice #${s.superpdp_invoice_id}`}?`) && await U(`import-${s.id}`, async () => {
+      de.value && window.confirm(`Create one InvoiceShelf Expense from ${s.invoice_number || `remote invoice #${s.superpdp_invoice_id}`}?`) && await D(`import-${s.id}`, async () => {
         const t = await window.axios.post(`/api/v1/superpdp/syncs/${s.id}/import`, {
           expense_category_id: k.categoryId,
           creator_id: k.creatorId
@@ -187,7 +187,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
     async function Pe() {
       if (!d.value) return;
       const s = d.value.id;
-      await U(`refresh-${s}`, async () => {
+      await D(`refresh-${s}`, async () => {
         const t = await window.axios.post(`/api/v1/superpdp/syncs/${s}/refresh`);
         S.value = "", d.value = t.data, await Promise.all([R(), C(!1)]);
       }, (t) => {
@@ -196,13 +196,13 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
     }
     async function se(s, t) {
       try {
-        const v = await window.axios.get(`/api/v1/superpdp/syncs/${s}/artifacts/${t}`, { responseType: "blob" }), n = v.headers["content-disposition"] || "", u = n.match(/filename\*=UTF-8''([^;]+)/i)?.[1], X = n.match(/filename="?([^";]+)"?/i)?.[1], Ne = u ? decodeURIComponent(u) : X || `superpdp-${s}-${t}`, _e = URL.createObjectURL(v.data), G = document.createElement("a");
+        const v = await window.axios.get(`/api/v1/superpdp/syncs/${s}/artifacts/${t}`, { responseType: "blob" }), n = v.headers["content-disposition"] || "", u = n.match(/filename\*=UTF-8''([^;]+)/i)?.[1], z = n.match(/filename="?([^";]+)"?/i)?.[1], Ne = u ? decodeURIComponent(u) : z || `superpdp-${s}-${t}`, _e = URL.createObjectURL(v.data), G = document.createElement("a");
         G.href = _e, G.download = Ne, document.body.appendChild(G), G.click(), G.remove(), URL.revokeObjectURL(_e);
       } catch (v) {
         d.value ? S.value = F(v) : $.value = F(v);
       }
     }
-    async function U(s, t, v) {
+    async function D(s, t, v) {
       ee[s] = !0;
       try {
         await t();
@@ -238,7 +238,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
     function Ie(s) {
       return s ? "Configured" : "Missing";
     }
-    function D(s) {
+    function U(s) {
       return s ? String(s).replaceAll("_", " ").replace(/\b\w/g, (t) => t.toUpperCase()) : "—";
     }
     function le(s) {
@@ -260,10 +260,10 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
         return `${(Number(s) / 100).toFixed(2)} ${t || ""}`;
       }
     }
-    function Ue(s) {
+    function De(s) {
       return s.total === null || s.total === void 0 ? "Amount available after receipt" : `${s.total} ${s.currency || ""}`;
     }
-    function De(s) {
+    function Ue(s) {
       return s?.total_with_vat === void 0 ? "—" : `${s.total_with_vat} ${s.currency_code || ""}`;
     }
     function Ve(s) {
@@ -301,11 +301,11 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
             }, l(Q.value ? "Checking…" : "Check connection"), 9, je)
           ])
         ]),
-        H.value ? (o(), i("div", ze, [
+        H.value ? (o(), i("div", Xe, [
           t[15] || (t[15] = e("strong", null, "SUPER PDP unavailable.", -1)),
           b(" " + l(H.value), 1)
         ])) : a("", !0),
-        _.value && !m.value.local?.migrated ? (o(), i("div", Xe, " The SUPER PDP database migration is pending. Run the module migration before using invoice operations. ")) : a("", !0),
+        _.value && !m.value.local?.migrated ? (o(), i("div", ze, " The SUPER PDP database migration is pending. Run the module migration before using invoice operations. ")) : a("", !0),
         _.value && !r.value.invoiceshelf_company_configured ? (o(), i("div", Ge, [...t[16] || (t[16] = [
           b(" The InvoiceShelf company scope is not configured. Set ", -1),
           e("code", null, "SUPERPDP_INVOICESHELF_COMPANY_ID", -1),
@@ -399,7 +399,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
             e("div", rt, [
               t[38] || (t[38] = e("div", null, [
                 e("h3", null, "Send an InvoiceShelf invoice"),
-                e("p", null, "Check invoice data and the live recipient directory, prepare and validate, review, then submit explicitly.")
+                e("p", null, "Check invoice data and the live recipient directory, prepare and validate, review, then submit explicitly. Factur-X keeps the InvoiceShelf PDF design.")
               ], -1)),
               e("div", pt, [
                 e("label", ct, [
@@ -423,7 +423,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                   }, [...t[36] || (t[36] = [
                     e("option", { value: "cii" }, "CII XML", -1),
                     e("option", { value: "ubl" }, "UBL XML", -1),
-                    e("option", { value: "factur-x" }, "Factur-X PDF", -1)
+                    e("option", { value: "factur-x" }, "Factur-X PDF — preserve InvoiceShelf design", -1)
                   ])], 512), [
                     [M, q.value]
                   ])
@@ -455,14 +455,14 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                         ]),
                         _: 2
                       }, 1032, ["to"]),
-                      e("small", null, l(oe(n.invoice_date)) + " · " + l(D(n.status)), 1)
+                      e("small", null, l(oe(n.invoice_date)) + " · " + l(U(n.status)), 1)
                     ]),
                     e("td", null, l(n.customer || "—"), 1),
                     e("td", null, l(Re(n.total, n.currency)), 1),
                     e("td", null, [
                       e("span", {
                         class: N(["spdp-status", le(n.sync)])
-                      }, l(n.sync ? D(n.sync.status) : "Not prepared"), 3),
+                      }, l(n.sync ? U(n.sync.status) : "Not prepared"), 3),
                       n.sync?.remote_status ? (o(), i("small", bt, l(n.sync.remote_status), 1)) : a("", !0),
                       n.sync?.last_error ? (o(), i("small", gt, l(n.sync.last_error), 1)) : a("", !0)
                     ]),
@@ -534,8 +534,8 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
               ])
             ])
           ]),
-          e("section", Ut, [
-            e("div", Dt, [
+          e("section", Dt, [
+            e("div", Ut, [
               t[45] || (t[45] = e("div", null, [
                 e("h3", null, "Receive supplier invoices"),
                 e("p", null, "Check the newest incoming invoices, receive selected documents, then import deliberately as Expenses.")
@@ -566,10 +566,10 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                     }, [
                       e("td", null, [
                         e("strong", null, l(n.invoice_number || `Remote #${n.id}`), 1),
-                        e("small", null, l(oe(n.issue_date)) + " · " + l(Ue(n)), 1)
+                        e("small", null, l(oe(n.issue_date)) + " · " + l(De(n)), 1)
                       ]),
                       e("td", null, l(n.seller || "Available after receipt"), 1),
-                      e("td", null, l(n.sync ? D(n.sync.status) : n.remote_status || "Discovered"), 1),
+                      e("td", null, l(n.sync ? U(n.sync.status) : n.remote_status || "Discovered"), 1),
                       e("td", null, [
                         e("button", {
                           class: "spdp-link-button",
@@ -625,8 +625,8 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                 ])
               ])
             ]),
-            e("div", zt, [
-              e("table", Xt, [
+            e("div", Xt, [
+              e("table", zt, [
                 t[54] || (t[54] = e("thead", null, [
                   e("tr", null, [
                     e("th", null, "Invoice"),
@@ -641,13 +641,13 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                   }, [
                     e("td", null, [
                       e("strong", null, l(n.invoice_number || `Remote #${n.superpdp_invoice_id}`), 1),
-                      e("small", null, l(oe(n.summary?.issue_date)) + " · " + l(De(n.summary)), 1)
+                      e("small", null, l(oe(n.summary?.issue_date)) + " · " + l(Ue(n.summary)), 1)
                     ]),
                     e("td", null, l(n.counterparty || "—"), 1),
                     e("td", null, [
                       e("span", {
                         class: N(["spdp-status", le(n)])
-                      }, l(D(n.status)), 3),
+                      }, l(U(n.status)), 3),
                       n.remote_status ? (o(), i("small", Gt, l(n.remote_status), 1)) : a("", !0),
                       n.last_error ? (o(), i("small", Ht, l(n.last_error), 1)) : a("", !0)
                     ]),
@@ -725,7 +725,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                     (o(!0), i(f, null, g(ge.value, (n) => (o(), i("option", {
                       key: n,
                       value: n
-                    }, l(D(n)), 9, sn))), 128))
+                    }, l(U(n)), 9, sn))), 128))
                   ], 544), [
                     [M, A.status]
                   ])
@@ -776,7 +776,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                     e("td", null, [
                       e("span", {
                         class: N(["spdp-status", le(n)])
-                      }, l(D(n.status)), 3),
+                      }, l(U(n.status)), 3),
                       n.last_error ? (o(), i("small", un, l(n.last_error), 1)) : a("", !0)
                     ]),
                     e("td", null, l(n.remote_status || "—"), 1),
@@ -823,7 +823,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                 [Ae, I.value]
               ])
             ]),
-            z.value ? (o(), i("div", bn, l(z.value), 1)) : a("", !0),
+            X.value ? (o(), i("div", bn, l(X.value), 1)) : a("", !0),
             e("div", gn, [
               e("button", {
                 class: "spdp-button spdp-button-secondary",
@@ -859,7 +859,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
             e("dl", Sn, [
               e("div", null, [
                 t[67] || (t[67] = e("dt", null, "Local state", -1)),
-                e("dd", null, l(D(d.value.status)), 1)
+                e("dd", null, l(U(d.value.status)), 1)
               ]),
               e("div", null, [
                 t[68] || (t[68] = e("dt", null, "SUPER PDP state", -1)),
@@ -894,7 +894,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
               }, [
                 e("strong", null, l(n.name) + ": " + l(n.passed ? "Passed" : "Failed"), 1),
                 n.messages.length ? (o(), i("ul", In, [
-                  (o(!0), i(f, null, g(n.messages, (X) => (o(), i("li", { key: X }, l(X), 1))), 128))
+                  (o(!0), i(f, null, g(n.messages, (z) => (o(), i("li", { key: z }, l(z), 1))), 128))
                 ])) : a("", !0)
               ]))), 128))
             ])) : a("", !0),
@@ -902,8 +902,8 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
               (o(!0), i(f, null, g(d.value.artifacts, (n, u) => P((o(), i("button", {
                 key: u,
                 class: "spdp-link-button",
-                onClick: (X) => se(d.value.id, u)
-              }, " Download " + l(n.format || u), 9, Un)), [
+                onClick: (z) => se(d.value.id, u)
+              }, " Download " + l(n.format || u), 9, Dn)), [
                 [Fe, n.available]
               ])), 128)),
               d.value.superpdp_invoice_id ? (o(), i("button", {
@@ -911,7 +911,7 @@ const e = window.Vue.createElementVNode, l = window.Vue.toDisplayString, b = win
                 class: "spdp-link-button",
                 disabled: c(`refresh-${d.value.id}`),
                 onClick: Pe
-              }, l(c(`refresh-${d.value.id}`) ? "Refreshing…" : "Refresh lifecycle"), 9, Dn)) : a("", !0)
+              }, l(c(`refresh-${d.value.id}`) ? "Refreshing…" : "Refresh lifecycle"), 9, Un)) : a("", !0)
             ]),
             t[74] || (t[74] = e("h4", null, "Lifecycle events", -1)),
             d.value.events?.length ? (o(), i("ol", Vn, [

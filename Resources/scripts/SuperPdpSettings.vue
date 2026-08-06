@@ -87,7 +87,7 @@
         <div class="spdp-card-heading spdp-section-heading">
           <div>
             <h3>Send an InvoiceShelf invoice</h3>
-            <p>Check invoice data and the live recipient directory, prepare and validate, review, then submit explicitly.</p>
+            <p>Check invoice data and the live recipient directory, prepare and validate, review, then submit explicitly. Factur-X keeps the InvoiceShelf PDF design.</p>
           </div>
           <div class="spdp-workflow-options">
             <label class="spdp-inline-field">
@@ -104,7 +104,7 @@
               <select v-model="outgoingFormat">
                 <option value="cii">CII XML</option>
                 <option value="ubl">UBL XML</option>
-                <option value="factur-x">Factur-X PDF</option>
+                <option value="factur-x">Factur-X PDF — preserve InvoiceShelf design</option>
               </select>
             </label>
           </div>

@@ -92,6 +92,10 @@ return [
                 externalId: uniqueExternalId('test-stale'),
                 processingRule: 'B2B',
                 payloadHash: str_repeat('f', 64),
+                metadata: [
+                    'invoice_pdf_path' => '/tmp/old-invoiceshelf.pdf',
+                    'invoice_pdf_hash' => str_repeat('0', 64),
+                ],
             );
             $sync = $repository->recordOutgoingConversion(
                 sync: $sync,
@@ -114,6 +118,7 @@ return [
             assertSameValue('prepared', $sync->status, 'Re-preparation should reset status to prepared.');
             assertTrue(! array_key_exists('converted', $sync->metadata), 'Re-preparation should clear stale converted metadata.');
             assertTrue(! array_key_exists('validation', $sync->metadata), 'Re-preparation should clear stale validation metadata.');
+            assertTrue(! array_key_exists('invoice_pdf_path', $sync->metadata['prepared']), 'Non-Factur-X re-preparation should clear a stale source PDF.');
             assertSameValue(null, $sync->last_error, 'Re-preparation should clear stale last_error.');
         });
     },

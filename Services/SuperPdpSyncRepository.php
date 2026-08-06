@@ -46,6 +46,7 @@ class SuperPdpSyncRepository
             'status_codes' => [],
             'last_error' => null,
             'metadata' => $this->mergeMetadata($this->withoutMetadataKeys($existing?->metadata ?? [], [
+                'prepared',
                 'converted',
                 'validation',
                 'failure',

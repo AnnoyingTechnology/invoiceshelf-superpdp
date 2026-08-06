@@ -78,7 +78,8 @@ The directory result is handled conservatively:
 ### 2. Prepare and validate
 
 Choose CII XML, UBL XML, or Factur-X PDF, then click **Prepare & validate** and
-confirm the prompt.
+confirm the prompt. Factur-X uses the normal InvoiceShelf invoice PDF as its
+visible document; SUPER PDP does not generate a replacement invoice design.
 
 This explicit action:
 
@@ -86,6 +87,9 @@ This explicit action:
 - records the selected French billing framework and the configured PMT, PMD,
   and AAB legal notes;
 - stores the EN16931 artifact privately;
+- for Factur-X, stores and hashes the exact persisted InvoiceShelf PDF when one
+  exists, otherwise the normal InvoiceShelf rendering, and embeds the structured
+  invoice into that visual document;
 - rechecks that the selected buyer address is still active;
 - sends the data to SUPER PDP for conversion and validation;
 - stores and hashes the converted artifact;
@@ -112,7 +116,9 @@ Open **Evidence**. Confirm:
 - there is no remote invoice ID or submission timestamp yet.
 
 Download the EN16931 JSON and converted artifact from the evidence dialog when a
-detailed review is needed. Downloads are served through the authenticated
+detail review is needed. Factur-X evidence also offers the exact **InvoiceShelf
+PDF** that was supplied as the visual source, so branding and layout can be
+compared before submission. Downloads are served through the authenticated
 InvoiceShelf session; the server checks selected-company scope, configured
 storage containment, and the recorded SHA-256 hash before returning a file.
 

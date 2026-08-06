@@ -9,6 +9,7 @@ use Modules\SuperPdp\Data\SuperPdpFile;
 use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
 use Modules\SuperPdp\Exceptions\SuperPdpMappingException;
 use Modules\SuperPdp\Services\InvoiceShelfInvoiceMapper;
+use Modules\SuperPdp\Services\InvoiceShelfInvoicePdfService;
 use Modules\SuperPdp\Services\SuperPdpAccountGuard;
 use Modules\SuperPdp\Services\SuperPdpClient;
 use Modules\SuperPdp\Services\SuperPdpSyncRepository;
@@ -38,6 +39,7 @@ class SuperPdpPrepareOutgoingCommand extends Command
         SuperPdpClient $client,
         SuperPdpAccountGuard $guard,
         SuperPdpSyncRepository $syncRepository,
+        InvoiceShelfInvoicePdfService $invoicePdfService,
     ): int {
         $report = [
             'valid' => [],
@@ -80,6 +82,21 @@ class SuperPdpPrepareOutgoingCommand extends Command
                         'payload_hash' => $payloadHash,
                     ];
 
+                    if ($convertTo === 'factur-x' && $artifactDir !== null) {
+                        $invoicePdf = $invoicePdfService->document($invoice);
+                        $invoicePdfPath = $this->writeInvoiceShelfPdf(
+                            $artifactDir,
+                            $invoice,
+                            $invoicePdf['contents'],
+                            $payloadHash,
+                        );
+                        $entry['invoice_pdf'] = [
+                            'path' => $invoicePdfPath,
+                            'hash' => $invoicePdf['hash'],
+                            'origin' => $invoicePdf['origin'],
+                        ];
+                    }
+
                     if ($jsonDir !== null) {
                         $path = $this->writePayload($jsonDir, $invoice, $encoded);
                         $entry['path'] = $path;
@@ -95,6 +112,9 @@ class SuperPdpPrepareOutgoingCommand extends Command
                                 'source' => 'prepare-outgoing',
                                 'invoice_number' => $invoice->invoice_number,
                                 'json_path' => $entry['path'] ?? null,
+                                'invoice_pdf_path' => $entry['invoice_pdf']['path'] ?? null,
+                                'invoice_pdf_hash' => $entry['invoice_pdf']['hash'] ?? null,
+                                'invoice_pdf_origin' => $entry['invoice_pdf']['origin'] ?? null,
                             ],
                         );
 
@@ -103,7 +123,9 @@ class SuperPdpPrepareOutgoingCommand extends Command
                     }
 
                     if ($convertTo !== null && $artifactDir !== null) {
-                        $converted = $client->convertInvoiceJson($payload, $convertTo);
+                        $converted = $convertTo === 'factur-x'
+                            ? $client->convertInvoiceJsonWithPdf($payload, $entry['invoice_pdf']['path'])
+                            : $client->convertInvoiceJson($payload, $convertTo);
                         $convertedPath = $this->writeConvertedArtifact($artifactDir, $invoice, $convertTo, $converted, $payloadHash);
                         $convertedHash = hash('sha256', $converted->contents);
                         $validationReport = null;
@@ -294,6 +316,30 @@ class SuperPdpPrepareOutgoingCommand extends Command
         if (File::put($path, $file->contents) === false) {
             throw new RuntimeException('Could not write converted SUPER PDP artifact: '.$path);
         }
+
+        return $path;
+    }
+
+    private function writeInvoiceShelfPdf(
+        string $artifactDir,
+        Invoice $invoice,
+        string $contents,
+        string $payloadHash,
+    ): string {
+        File::ensureDirectoryExists($artifactDir, 0750, true);
+
+        $path = rtrim($artifactDir, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.sprintf(
+            'invoice-%d-%s-invoiceshelf-%s.pdf',
+            $invoice->id,
+            $this->fileSafeInvoiceNumber($invoice),
+            substr($payloadHash, 0, 12),
+        );
+
+        if (File::put($path, $contents) === false) {
+            throw new RuntimeException('Could not write InvoiceShelf PDF artifact: '.$path);
+        }
+
+        @chmod($path, 0640);
 
         return $path;
     }

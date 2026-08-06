@@ -74,17 +74,66 @@ return [
         assertSameValue('{"number":"INV-2026-0001"}', (string) $request->getBody(), 'Conversion should send compact JSON.');
     },
 
-    'converts EN16931 JSON to Factur-X when SUPER PDP returns a PDF' => function (): void {
+    'builds Factur-X from the InvoiceShelf PDF and EN16931 data as multipart' => function (): void {
+        $path = tempnam(sys_get_temp_dir(), 'invoiceshelf-branded-');
+
+        if ($path === false) {
+            throw new RuntimeException('Could not create the branded PDF fixture.');
+        }
+
+        file_put_contents($path, "%PDF-1.7\nINVOICESHELF-BRANDING-MARKER");
+        $captured = [];
+        $handler = function (RequestInterface $request) use (&$captured): FulfilledPromise {
+            parse_str($request->getUri()->getQuery(), $query);
+            $captured = [
+                'query' => $query,
+                'accept' => $request->getHeaderLine('Accept'),
+                'authorization' => $request->getHeaderLine('Authorization'),
+                'content_type' => $request->getHeaderLine('Content-Type'),
+                'body' => (string) $request->getBody(),
+            ];
+
+            return new FulfilledPromise(new Response(200, ['Content-Type' => 'application/pdf'], '%PDF-1.7 example'));
+        };
+        $client = new SuperPdpClient([
+            'base_url' => 'https://api.superpdp.test',
+            'access_token' => 'test-token',
+        ], new GuzzleClient([
+            'base_uri' => 'https://api.superpdp.test',
+            'handler' => $handler,
+            'http_errors' => false,
+        ]));
+
+        try {
+            $file = $client->convertInvoiceJsonWithPdf(['number' => 'INV-2026-0001'], $path);
+
+            assertSameValue('pdf', $file->extension, 'Factur-X conversion should be stored as PDF.');
+            assertSameValue(['from' => 'en16931', 'to' => 'factur-x'], $captured['query'], 'Factur-X conversion should declare its multipart contract.');
+            assertSameValue('application/pdf', $captured['accept'], 'Factur-X conversion should request PDF.');
+            assertSameValue('', $captured['authorization'], 'Public conversion should not send credentials.');
+            assertTrue(str_starts_with($captured['content_type'], 'multipart/form-data; boundary='), 'Factur-X conversion must be multipart.');
+            assertTrue(str_contains($captured['body'], 'name="pdf"'), 'Multipart conversion should include the visual PDF part.');
+            assertTrue(str_contains($captured['body'], 'INVOICESHELF-BRANDING-MARKER'), 'The exact InvoiceShelf PDF bytes should reach SUPER PDP.');
+            assertTrue(str_contains($captured['body'], 'name="invoice"'), 'Multipart conversion should include structured invoice data.');
+            assertTrue(str_contains($captured['body'], '{"number":"INV-2026-0001"}'), 'Multipart conversion should include EN16931 JSON.');
+        } finally {
+            @unlink($path);
+        }
+    },
+
+    'refuses JSON-only Factur-X conversion because it replaces InvoiceShelf branding' => function (): void {
         $history = [];
-        $client = superPdpClientWithHistory([
-            new Response(200, ['Content-Type' => 'application/pdf'], '%PDF-1.7 example'),
-        ], $history);
+        $client = superPdpClientWithHistory([], $history);
 
-        $file = $client->convertInvoiceJson(['number' => 'INV-2026-0001'], 'factur-x');
-        $request = $history[0]['request'];
+        try {
+            $client->convertInvoiceJson(['number' => 'INV-2026-0001'], 'factur-x');
+        } catch (RuntimeException $e) {
+            assertSameValue(0, count($history), 'A provider-rendered replacement PDF must be rejected before any request.');
 
-        assertSameValue('pdf', $file->extension, 'Factur-X conversion should be stored as PDF.');
-        assertSameValue('application/pdf', $request->getHeaderLine('Accept'), 'Factur-X conversion should request PDF.');
+            return;
+        }
+
+        throw new RuntimeException('Expected JSON-only Factur-X conversion to be rejected.');
     },
 
     'rejects conversion responses that do not match the requested artifact type' => function (): void {

@@ -20,7 +20,6 @@ class SuperPdpClient
     private const CONVERTED_FORMATS = [
         'cii' => ['content_type' => 'application/xml', 'extension' => 'xml'],
         'ubl' => ['content_type' => 'application/xml', 'extension' => 'xml'],
-        'factur-x' => ['content_type' => 'application/pdf', 'extension' => 'pdf'],
     ];
 
     private Client $http;
@@ -130,6 +129,41 @@ class SuperPdpClient
         $this->assertConvertedInvoiceContents($file, $to);
 
         return $file;
+    }
+
+    public function convertInvoiceJsonWithPdf(array $invoice, string $pdfPath): SuperPdpFile
+    {
+        $handle = $this->openFile($pdfPath);
+
+        try {
+            $file = $this->requestFile('POST', '/v1.beta/invoices/convert', [
+                'query' => [
+                    'from' => 'en16931',
+                    'to' => 'factur-x',
+                ],
+                'headers' => ['Accept' => 'application/pdf'],
+                'multipart' => [
+                    [
+                        'name' => 'pdf',
+                        'contents' => $handle,
+                        'filename' => basename($pdfPath),
+                        'headers' => ['Content-Type' => 'application/pdf'],
+                    ],
+                    [
+                        'name' => 'invoice',
+                        'contents' => json_encode($invoice, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR),
+                        'filename' => 'invoice.json',
+                        'headers' => ['Content-Type' => 'application/json'],
+                    ],
+                ],
+            ], 'pdf', authenticated: false);
+
+            $this->assertConvertedInvoiceContents($file, 'factur-x');
+
+            return $file;
+        } finally {
+            $this->closeFile($handle);
+        }
     }
 
     public function createInvoiceFromFile(

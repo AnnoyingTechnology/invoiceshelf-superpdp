@@ -30,7 +30,7 @@ Do not advertise InvoiceShelf 3.x support from the same artifact yet.
 - Composer package: `annoyingtechnology/invoiceshelf-superpdp`.
 - License: AGPL-3.0-only, aligned with the host license file and the emerging
   InvoiceShelf 3.x marketplace contract.
-- Current support posture: public native manual-operations preview (`v0.3.4`
+- Current support posture: public native manual-operations preview (`v0.3.5`
   pre-release).
 - Authentication: every self-hosted installation brings its own SUPER PDP API
   client; no publisher credential is shared.

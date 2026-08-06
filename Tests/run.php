@@ -19,6 +19,7 @@ $tests = [];
 
 foreach ([
     'InvoiceShelfInvoiceMapperTest.php',
+    'InvoiceShelfInvoicePdfServiceTest.php',
     'SuperPdpClientTest.php',
     'SuperPdpRecipientDirectoryServiceTest.php',
     'SuperPdpSyncRepositoryTest.php',

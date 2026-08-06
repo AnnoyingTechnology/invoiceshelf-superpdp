@@ -297,6 +297,14 @@ class SuperPdpManualOperationsService
                 'extension' => 'json',
                 'root' => config('superpdp.outgoing_artifact_path'),
             ];
+        } elseif ($sync->direction === 'out' && $kind === 'invoice_pdf') {
+            $artifact = [
+                'path' => $metadata['prepared']['invoice_pdf_path'] ?? null,
+                'hash' => $metadata['prepared']['invoice_pdf_hash'] ?? null,
+                'mime_type' => 'application/pdf',
+                'extension' => 'pdf',
+                'root' => config('superpdp.outgoing_artifact_path'),
+            ];
         } elseif ($sync->direction === 'out' && $kind === 'converted') {
             $format = $metadata['converted']['format'] ?? null;
             $artifact = [
@@ -441,13 +449,17 @@ class SuperPdpManualOperationsService
     private function artifactManifest(SuperPdpInvoiceSync $sync): array
     {
         $metadata = $sync->metadata ?? [];
-        $kinds = $sync->direction === 'out' ? ['en16931', 'converted'] : ['en16931', 'factur_x'];
+        $kinds = $sync->direction === 'out' ? ['en16931', 'invoice_pdf', 'converted'] : ['en16931', 'factur_x'];
 
         return collect($kinds)->mapWithKeys(function (string $kind) use ($sync, $metadata): array {
             if ($sync->direction === 'out' && $kind === 'en16931') {
                 $path = $metadata['prepared']['json_path'] ?? null;
                 $hash = $metadata['prepared']['json_artifact_hash'] ?? null;
                 $format = 'en16931-json';
+            } elseif ($sync->direction === 'out' && $kind === 'invoice_pdf') {
+                $path = $metadata['prepared']['invoice_pdf_path'] ?? null;
+                $hash = $metadata['prepared']['invoice_pdf_hash'] ?? null;
+                $format = 'InvoiceShelf PDF';
             } elseif ($sync->direction === 'out') {
                 $path = $metadata['converted']['artifact_path'] ?? null;
                 $hash = $metadata['converted']['artifact_hash'] ?? null;

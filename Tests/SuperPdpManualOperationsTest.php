@@ -17,6 +17,7 @@ use Modules\SuperPdp\Entities\SuperPdpInvoiceSync;
 use Modules\SuperPdp\Exceptions\SuperPdpHttpException;
 use Modules\SuperPdp\Http\Controllers\SuperPdpManualOperationsController;
 use Modules\SuperPdp\Services\InvoiceShelfInvoiceMapper;
+use Modules\SuperPdp\Services\InvoiceShelfInvoicePdfService;
 use Modules\SuperPdp\Services\SuperPdpAccountGuard;
 use Modules\SuperPdp\Services\SuperPdpArtifactStore;
 use Modules\SuperPdp\Services\SuperPdpClient;
@@ -62,6 +63,7 @@ function manualOperationsService(SuperPdpClient $client): SuperPdpManualOperatio
             $artifacts,
             new SuperPdpValidationService,
             new SuperPdpRecipientDirectoryService($client),
+            new InvoiceShelfInvoicePdfService,
         ),
         new SuperPdpOutgoingSubmissionService($repository),
         new SuperPdpIncomingInvoiceService($client, $repository, $artifacts),
@@ -343,7 +345,9 @@ return [
             $directory = sys_get_temp_dir().'/superpdp-manual-artifact-'.bin2hex(random_bytes(6));
             File::ensureDirectoryExists($directory);
             $path = $directory.'/invoice.json';
+            $invoicePdfPath = $directory.'/invoice-invoiceshelf.pdf';
             File::put($path, "{\"number\":\"SAFE\"}\n");
+            File::put($invoicePdfPath, "%PDF-1.7 InvoiceShelf branding\n");
             $previous = [
                 config('superpdp.invoiceshelf_company_id'),
                 config('superpdp.outgoing_artifact_path'),
@@ -365,14 +369,20 @@ return [
                         'json_path' => $path,
                         'json_artifact_hash' => hash_file('sha256', $path),
                         'invoice_number' => $invoice->invoice_number,
+                        'invoice_pdf_path' => $invoicePdfPath,
+                        'invoice_pdf_hash' => hash_file('sha256', $invoicePdfPath),
+                        'invoice_pdf_origin' => 'rendered',
                     ],
                 );
                 $history = [];
                 $service = manualOperationsService(manualOperationsClient([], $history));
                 $detail = $service->syncDetail((int) $company->id, (int) $sync->id);
                 $artifact = $service->artifact((int) $company->id, (int) $sync->id, 'en16931');
+                $invoicePdfArtifact = $service->artifact((int) $company->id, (int) $sync->id, 'invoice_pdf');
 
                 assertSameValue(realpath($path), $artifact['path'], 'Verified artifact should resolve to its stored file.');
+                assertSameValue(realpath($invoicePdfPath), $invoicePdfArtifact['path'], 'The exact InvoiceShelf visual PDF should be reviewable.');
+                assertSameValue(true, $detail['artifacts']['invoice_pdf']['available'], 'Evidence should expose the intact InvoiceShelf visual PDF.');
                 assertTrue(! str_contains(json_encode($detail, JSON_THROW_ON_ERROR), $directory), 'Evidence response must not expose server filesystem paths.');
 
                 File::put($path, "tampered\n");

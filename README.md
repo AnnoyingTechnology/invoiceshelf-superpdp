@@ -22,8 +22,8 @@ workflow. Current readiness and production gates are tracked in
 ## What it does
 
 - maps eligible InvoiceShelf invoices to strict EN16931 data;
-- converts them to CII, UBL, or Factur-X and validates the result through SUPER
-  PDP;
+- converts them to CII or UBL, or combines the InvoiceShelf visual PDF with the
+  structured data as Factur-X, and validates the result through SUPER PDP;
 - stores artifacts durably, checks their hashes, and submits each invoice at
   most once from the local workflow;
 - polls remote invoice events without confusing local processing state with
@@ -283,7 +283,7 @@ vendor/bin/pint --test Modules/SuperPdp
 composer validate Modules/SuperPdp/composer.json --no-check-publish
 ```
 
-The 59-test suite covers mapping and identifier compliance, conversion and validation,
+The 64-test suite covers mapping and identifier compliance, conversion and validation,
 artifact integrity, submission idempotency, retry state, incoming pagination,
 clean-PDF rejection, explicit Expense ownership and idempotency, queue dispatch,
 production gates, event ordering, manual read-only discovery, selected receive,
@@ -315,6 +315,12 @@ customer data.
   Peppol pre-check. The submission service retries without that provider check
   only when the rejected lowercase address exactly matches a freshly verified
   active directory entry, and records the bypass in evidence.
+- Outgoing Factur-X preparation never asks SUPER PDP to invent the visible
+  invoice. It stores and hashes the existing persisted InvoiceShelf invoice PDF
+  when available, otherwise renders the normal InvoiceShelf template, and sends
+  that exact visual PDF together with EN16931 data through the provider's
+  multipart conversion. Evidence exposes both the InvoiceShelf source PDF and
+  the resulting validated Factur-X.
 - Automatic Expense creation is intentionally opt-in and records the gross
   amount with the original invoice attached; richer tax-ledger posting is left
   to an explicit accounting design.
@@ -337,3 +343,8 @@ SUPER PDP's lowercase-suffix pre-check rejection. The documented
 returned a durable sandbox invoice ID with `api:uploaded`. Normal production
 submission retains the pre-check unless the exact, narrowly tested condition is
 met after a fresh directory lookup.
+
+On 2026-08-06 a branded-PDF contract probe exercised SUPER PDP's multipart
+Factur-X conversion without submission. The returned PDF passed provider
+validation, retained the source page pixel-for-pixel and with the same extracted
+text hash, and contained the embedded `factur-x.xml` attachment.

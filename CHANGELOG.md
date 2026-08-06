@@ -5,6 +5,23 @@ the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-08-06
+
+### Fixed
+
+- build outgoing Factur-X from the exact persisted or normally rendered
+  InvoiceShelf PDF plus EN16931 data instead of allowing SUPER PDP to replace
+  the issuer's visual design;
+- retain and hash the InvoiceShelf source PDF as a separately reviewable
+  authenticated artifact;
+- reject JSON-only Factur-X conversion before any provider request.
+
+### Verified
+
+- a synthetic branded PDF passed SUPER PDP sandbox conversion and validation
+  with identical rendered pixels and extracted text, plus an embedded
+  `factur-x.xml` attachment; no invoice was submitted.
+
 ## [0.3.4] - 2026-08-06
 
 ### Added
@@ -168,7 +185,8 @@ the project uses [Semantic Versioning](https://semver.org/).
 - SUPER PDP sandbox authentication, read-only incoming polling, synthetic
   Factur-X generation, and validation with submission disabled.
 
-[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.5...HEAD
+[0.3.5]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/AnnoyingTechnology/invoiceshelf-superpdp/compare/v0.3.1...v0.3.2

@@ -15,6 +15,7 @@ class SuperPdpOutgoingPreparationService
         private readonly SuperPdpArtifactStore $artifactStore,
         private readonly SuperPdpValidationService $validationService,
         private readonly SuperPdpRecipientDirectoryService $recipientDirectory,
+        private readonly InvoiceShelfInvoicePdfService $invoicePdfService,
     ) {}
 
     public function prepare(
@@ -46,22 +47,42 @@ class SuperPdpOutgoingPreparationService
             $jsonContents,
         );
 
+        $preparedMetadata = [
+            'source' => $source,
+            'invoice_number' => $invoice->invoice_number,
+            'business_process_type' => $payload['process_control']['business_process_type'],
+            'buyer_electronic_address' => $payload['buyer']['electronic_address']['scheme'].':'.$payload['buyer']['electronic_address']['value'],
+            'json_path' => $jsonPath,
+            'json_artifact_hash' => hash('sha256', $jsonContents),
+        ];
+
+        $invoicePdfPath = null;
+
+        if ($format === 'factur-x') {
+            $invoicePdf = $this->invoicePdfService->document($invoice);
+            $invoicePdfPath = $this->artifactStore->write(
+                $directory,
+                sprintf('invoice-%d-%s-invoiceshelf-%s.pdf', $invoice->id, $number, substr($payloadHash, 0, 12)),
+                $invoicePdf['contents'],
+            );
+            $preparedMetadata += [
+                'invoice_pdf_path' => $invoicePdfPath,
+                'invoice_pdf_hash' => $invoicePdf['hash'],
+                'invoice_pdf_origin' => $invoicePdf['origin'],
+            ];
+        }
+
         $sync = $this->syncRepository->recordPreparedOutgoingInvoice(
             invoice: $invoice,
             externalId: $this->externalId($invoice),
             processingRule: config('superpdp.default_processing_rule'),
             payloadHash: $payloadHash,
-            metadata: [
-                'source' => $source,
-                'invoice_number' => $invoice->invoice_number,
-                'business_process_type' => $payload['process_control']['business_process_type'],
-                'buyer_electronic_address' => $payload['buyer']['electronic_address']['scheme'].':'.$payload['buyer']['electronic_address']['value'],
-                'json_path' => $jsonPath,
-                'json_artifact_hash' => hash('sha256', $jsonContents),
-            ],
+            metadata: $preparedMetadata,
         );
 
-        $converted = $this->client->convertInvoiceJson($payload, $format);
+        $converted = $format === 'factur-x'
+            ? $this->client->convertInvoiceJsonWithPdf($payload, (string) $invoicePdfPath)
+            : $this->client->convertInvoiceJson($payload, $format);
         $artifactHash = hash('sha256', $converted->contents);
         $artifactPath = $this->artifactStore->write(
             $directory,

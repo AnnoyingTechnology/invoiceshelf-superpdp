@@ -34,7 +34,7 @@ browser. All operational routes require InvoiceShelf authentication, selected
 company membership, and company ownership. Submission is serialized and becomes
 a no-op after durable success.
 
-The PHP suite has 59 passing tests. It covers authorization, company isolation,
+The PHP suite has 64 passing tests. It covers authorization, company isolation,
 metadata redaction, local-only discovery, selected receipt without accounting
 mutation, typed submission confirmation, duplicate-send prevention, artifact
 containment/integrity, explicit Expense ownership, and the existing protocol,
@@ -105,6 +105,22 @@ no provider invoice ID or submission timestamp. This deployment and preparation
 did not submit the invoice; a fresh explicit **Send** confirmation remains
 required.
 
+The owner then used that explicit confirmation. SUPER PDP accepted production
+invoice `93` at the correct active recipient address without the guarded
+pre-check bypass. Durable local evidence includes the provider invoice ID and
+submission timestamp. Provider events progressed through submitted, sent,
+received, and made-available French statuses, with PPF validation and Flow 1
+events. This is the first production invoice deliberately sent by the module.
+
+The `v0.3.5` candidate corrects a separate Factur-X presentation regression.
+Outgoing Factur-X now uses the exact persisted InvoiceShelf PDF when available,
+otherwise the normal InvoiceShelf rendering, as the multipart visual source.
+The source PDF is stored, hashed, and downloadable alongside the resulting
+hybrid document. JSON-only Factur-X conversion is rejected. A synthetic branded
+sandbox contract test returned a provider-valid Factur-X with identical pixels,
+the same extracted text, and an embedded `factur-x.xml`; it did not submit an
+invoice.
+
 On 2026-08-06 the first authenticated browser bootstrap after deployment
 returned HTTP 500 before the SUPER PDP screen could load. Two production faults
 were found. The owner account had a null `users.currency_id`; it was reconciled
@@ -144,9 +160,8 @@ tests, native-asset reproduction, secret scanning, and ZIP verification:
 
 ## Operational next steps
 
-1. the owner hard-refreshes **Settings → SUPER PDP**, confirms **Services (S1)**,
-   and opens **Evidence** for invoice `93`; the recipient must be the active
-   suffixed directory address and the local state must be `ready_to_submit`;
+1. the owner can open **Evidence** for submitted invoice `93` and use **Refresh
+   lifecycle** to retain later provider events;
 2. use **Check invoice** freely; it performs local validation and a read-only
    public-directory lookup;
 3. review and configure the seller's real PMT, PMD, and AAB wording before
@@ -159,4 +174,5 @@ tests, native-asset reproduction, secret scanning, and ZIP verification:
    dependency lock, preferably PHP 8.4, before treating PHP 8.5 compatibility as
    solved.
 
-No production invoice has been submitted by this implementation.
+One production invoice has been deliberately submitted by the owner. Installing
+or verifying a release must never submit another invoice automatically.
